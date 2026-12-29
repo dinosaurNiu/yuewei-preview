@@ -84,11 +84,14 @@ window.YW_WORKBENCH_DATA = {
       defaultJdId: "sra_rank",
       profile: {
         name: "林知夏",
-        school: "浙江大学 · 计算机科学与技术 硕士（2027 届）",
+        school: "浙江大学 · 计算机科学与技术 硕士（2024.09 - 2027.06）",
+        eduDetail: "GPA 3.89/4.0（专业前 5%）｜研究方向：大规模推荐精排与长序列建模；主修高级机器学习、深度学习系统与凸优化",
         phone: "138-0013-2408",
         email: "linzhixia.cs@zju.edu.cn",
         targetTitle: "推荐精排算法工程师",
-        skillsLine: "Python / C++ / PyTorch / TensorFlow；熟悉 DIN、DCN-v2、RankMixer、TWIN 长序列建模、PLE / ESMM 多目标学习、PCOC 概率校准与分层 A/B 实验排查"
+        publicationsText: "[1] 一作, \"Hardware-Efficient Token Mixing for Long-Sequence CTR Prediction\", KDD 2026 Workshop",
+        honorsText: "KDD Cup 2026 全球 Top 2%（银牌） · 国家奖学金（2025） · 浙江大学优秀研究生",
+        skillsLine: "工程与框架：熟练掌握 Python / C++ / PyTorch / TensorFlow，具备分布式特征流水线、算子融合与 BF16 在线推理压测经验\n推荐核心栈：深入理解 DIN / DCN-v2 / RankMixer 交叉架构、SIM / TWIN 万级长序列、PLE / ESMM 多目标校准（PCOC）与分层 A/B 实验"
       },
       projects: [
         {
@@ -258,6 +261,70 @@ window.YW_WORKBENCH_DATA = {
               checkRubric: ["共享预算", "抢光", "全量", "同比例切分"]
             }
           ]
+        },
+        {
+          id: "p3",
+          title: "基于层次语义 ID 与历史前缀缓存的冷启动商品重排研究",
+          orgAndTime: "浙江大学 · DCD 实验室校企合作课题 · 核心主研｜2025.03 - 2025.08",
+          locked: false,
+          originalText: "参与实验室与电商平台合作的冷启动推荐课题。用多模态特征训练 RQ-VAE 为新上架商品生成语义 ID 接入排序模型，同时对用户历史行为序列做缓存加速，在离线数据集上显著提升了冷启动商品点击率，推理速度也大幅提升。",
+          revisedBullets: [
+            "冷启动语义表征：针对零曝光新商品 ID 嵌入欠拟合痛点，融合图文表征训 3×256 码本 RQ-VAE 生成层次 Semantic ID 注入底层，新商品分群离线 GAUC 提升 +0.34%。",
+            "跨请求前缀复用：借鉴 HSTU 将用户日内静态历史序列键值投影缓存在显存池，单次请求仅增量计算近实时交互片段，单卡重排吞吐 QPS 提升 1.9 倍，P95 耗时 8.6ms。",
+            "单变量消融验证：在千万级按时间切分的工业脱敏日志上固定骨干参数做消融实验，冷启动商品有效曝光占比提升 +2.7%，分桶 PCOC 校准偏差维持在 ±0.02 内。"
+          ],
+          edits: [
+            {
+              before: "用多模态特征训练 RQ-VAE 为新上架商品生成语义 ID 接入排序模型",
+              diagnosis: "没交代码本层级规模以及为什么层次语义 ID 能缓解冷启动新商品的稀疏问题，也缺少专门针对冷启动子集的独立 GAUC 增益。",
+              after: "针对零曝光新商品 ID 嵌入欠拟合痛点，融合图文表征训 3×256 码本 RQ-VAE 生成层次 Semantic ID 注入底层，新商品分群离线 GAUC 提升 +0.34%。",
+              explanation: "写明 3×256 码本结构与新商品分群 +0.34% GAUC，把冷启动泛化机制落到实处。"
+            },
+            {
+              before: "同时对用户历史行为序列做缓存加速，推理速度也大幅提升",
+              diagnosis: "“缓存加速、大幅提升”没有说明缓存了哪一层张量、增量片段怎么拼接，也缺少吞吐倍数与 P95 延迟数字。",
+              after: "借鉴 HSTU 将用户日内静态历史序列键值投影缓存在显存池，单次请求仅增量计算近实时交互片段，单卡重排吞吐 QPS 提升 1.9 倍，P95 耗时 8.6ms。",
+              explanation: "点明静态历史 KV 投影复用与近实时增量拼接，给出 1.9 倍 QPS 与 8.6ms P95 硬指标。"
+            },
+            {
+              before: "在离线数据集上显著提升了冷启动商品点击率",
+              diagnosis: "离线日志没法直接观测“提升线上点击率”，应诚实汇报按时间切分测试集上的离线排序与校准指标及冷启动分布变化。",
+              after: "在千万级按时间切分的工业脱敏日志上固定骨干参数做消融实验，冷启动商品有效曝光占比提升 +2.7%，分桶 PCOC 校准偏差维持在 ±0.02 内。",
+              explanation: "修正离线/线上指标混用，补齐时间切分消融与分桶 PCOC 校准稳定性。"
+            }
+          ],
+          topicKeys: ["RQ-VAE", "Semantic ID", "HSTU", "GAUC", "PCOC", "P95", "消融实验"],
+          ask: {
+            question: "当老商品积累了上千次点击后，固定不变的多模态 Semantic ID 会不会反而限制它的个性化协同表达上限？",
+            quickReplies: [
+              {
+                label: "采用层次语义前缀嵌入 + 原子 ID 残差嵌入按曝光频次门控融合",
+                bulletIdx: 0,
+                appendText: "通过曝光频次门控动态融合语义前缀嵌入与原子 ID 残差嵌入，兼顾冷启动泛化与高活记忆上限。"
+              },
+              {
+                label: "训练阶段引入协同共现对比损失对齐多模态码本",
+                bulletIdx: 0,
+                appendText: "码本训练联合引入用户共现对比损失，避免纯图文相似但购买转化迥异的伪相似干扰。"
+              }
+            ]
+          },
+          oralScripts: {
+            sec30: "这段校企课题针对电商零曝光新商品在传统原子 ID 体系下训不出表征的问题，我们用图文特征训了 3×256 的 RQ-VAE 层次语义码注入重排底层，让新商品继承同簇老商品的前缀统计规律，新商品分群离线 GAUC 涨了 0.34%；同时借鉴 HSTU 复用用户日内静态历史序列 KV 投影，单卡 QPS 提了 1.9 倍、P95 压在 8.6ms。",
+            min2: "在传统精排与重排模型里，新上架商品因为没有历史点击，它的原子 ID Embedding 基本是随机初始化状态，很难拿到初始曝光。我们这个课题做了两步改进：第一是用图文多模态表征训练 3 层乘 256 的 RQ-VAE，给每个商品生成从大类风格到细分的 3 位层次 Semantic ID，并配合曝光频次门控和原子 ID 残差相加——冷启动期靠前两位共享同簇老商品学熟的权重，攒够曝光后原子 ID 再接管细粒度协同记忆，在按时间切分的千万级工业日志上，新商品分群 GAUC 独立提升了 0.34%。第二是为了解决多轮刷屏请求反复编码同一段用户长历史的计算浪费，我们借鉴 HSTU 把用户当天早些时候的静态历史序列 KV 投影缓存在显存池，每次新刷一页只对最近几条实时交互做增量注意力拼接，单卡吞吐 QPS 提升了 1.9 倍，P95 耗时稳在 8.6ms。"
+          },
+          questions: [
+            {
+              id: "q1",
+              stage: "问题 1",
+              question: "如果直接把图文多模态向量投进精排模型也能做冷启动，为什么还要多此一举先用 RQ-VAE 离散化成 Semantic ID 再查表？",
+              intent: "考察连续稠密多模态向量直传与离散层次语义 ID 查表在参数容量、传输带宽与协同对齐上的取舍。",
+              commonMistake: "只说“跟大模型对齐”，答不出连续冻结向量难以在协同训练中微调记忆、且在线拉取高维浮点特征带宽开销大的工程痛点。",
+              suggestedAnswer: "工业界直接喂 512 维连续图文向量有两个痛点：第一是在线特征通信带宽大，每次请求拉取几百个候选商品的 512 维浮点向量很占网络和显存，而离散成 3 个字节级的整数 Semantic ID 几乎零带宽开销；第二是表征适应性，冻结的视觉/文本特征只懂“长得像”，不懂“买完手机壳不该再推同款手机壳”的协同互补逻辑，而离散 Semantic ID 查出来的是跟推荐损失端到端联合训练的可学习 Embedding 表，能直接把高频协同信号记忆在树状前缀节点上。",
+              halfDayExp: "在同份按时间切分数据集上对比“冻结 CLIP 向量 + 线性投影层”与“3×256 RQ-VAE 可训练前缀 Embedding 表”在冷启动与成熟商品两组的 GAUC 及单次请求特征包字节数。",
+              checkRubric: ["通信带宽", "可学习 Embedding", "协同", "字节"]
+            }
+          ]
         }
       ]
     },
@@ -268,11 +335,14 @@ window.YW_WORKBENCH_DATA = {
       defaultJdId: "sra_genrec",
       profile: {
         name: "周行远",
-        school: "上海交通大学 · 电子信息 硕士（2027 届）",
+        school: "上海交通大学 · 电子信息 硕士（2024.09 - 2027.06）",
+        eduDetail: "GPA 3.86/4.0（专业前 8%）｜研究方向：大规模向量检索与生成式推荐；主修信息检索、统计学习与并行计算",
         phone: "139-1726-5039",
         email: "zhouxingyuan@sjtu.edu.cn",
         targetTitle: "搜索召回与生成式推荐工程师",
-        skillsLine: "Python / C++ / PyTorch / Faiss；熟悉双塔召回、logQ 纠偏、Faiss IVF / HNSW 索引调优、RQ-VAE Semantic ID、OneRec 生成式推荐与 GDPO 多目标对齐"
+        publicationsText: "[1] 二作（学生一作）, \"Collision-Free Residual Quantization for Generative Retrieval\", SIGIR 2026 Short Paper",
+        honorsText: "ACM-ICPC 亚洲区域赛（南京站）银奖 · WSDM Cup 2026 Top 3% · 上海交通大学一等学业奖学金",
+        skillsLine: "工程与检索栈：熟练掌握 Python / C++ / PyTorch / Faiss，熟悉 IVF-PQ / HNSW 近似索引内存核算、增量双 Buffer 构建与 P95 尾延迟治理\n召回与生成栈：深入掌握双塔 logQ 采样纠偏、半困难负样本挖掘、RQ-VAE Semantic ID、OneRec / HSTU 受限解码与 GDPO 多目标对齐"
       },
       projects: [
         {
@@ -442,6 +512,64 @@ window.YW_WORKBENCH_DATA = {
               checkRubric: ["方差", "稀疏", "分维标准化", "组合"]
             }
           ]
+        },
+        {
+          id: "p3",
+          title: "多模态长尾搜索查询改写与分层混合向量检索系统",
+          orgAndTime: "上海交通大学 · APEX 实验室搜索检索课题 · 核心成员｜2025.03 - 2025.09",
+          locked: false,
+          originalText: "研发电商长尾 Query 搜索语义召回系统。针对生僻口语化搜索词召回结果少的问题，微调文本编码器做查询改写并训练图文跨模态双塔模型，底层搭建大规模 Faiss 向量索引，离线召回率显著提升，检索速度满足线上要求。",
+          revisedBullets: [
+            "长尾查询蒸馏改写：针对口语化长尾 Query 零少结果痛点，用线上高点击改写对微调轻量改写模型并离线刷入高频缓存，长尾流量离线 Recall@50 独立提升 +4.2%。",
+            "跨模态双塔与分层索引：融合商品主图与标题训练对比学习双塔（配 logQ 纠偏），头部千万热品建 HNSW、亿级长尾建 Faiss IVF-PQ8 分级检索，单机内存压在 28GB 内。",
+            "消融与尾延迟压测：固定测试集做消融验证图文融合贡献 +1.9% Recall@50；在 800 QPS 并发压测下双层检索整体 P95 耗时稳定在 11.2ms，零少结果率下降 23%。"
+          ],
+          edits: [
+            {
+              before: "微调文本编码器做查询改写并训练图文跨模态双塔模型，底层搭建大规模 Faiss 向量索引，离线召回率显著提升",
+              diagnosis: "把查询改写和跨模态双塔两项工作的收益混成一句“召回率显著提升”，且在线实时跑生成式改写极易超时，未说明缓存覆盖策略。",
+              after: "针对口语化长尾 Query 零少结果痛点，用线上高点击改写对微调轻量改写模型并离线刷入高频缓存，长尾流量离线 Recall@50 独立提升 +4.2%。",
+              explanation: "拆清离线预刷缓存避免在线生成超时，并给出长尾切片独立 +4.2% Recall@50。"
+            },
+            {
+              before: "底层搭建大规模 Faiss 向量索引，检索速度满足线上要求",
+              diagnosis: "亿级全量商品如果全建 HNSW 内存会爆，全建 IVF-PQ 头部精度又受损，缺少分级索引设计与内存/并发 QPS 压测硬指标。",
+              after: "融合商品主图与标题训练对比学习双塔（配 logQ 纠偏），头部千万热品建 HNSW、亿级长尾建 Faiss IVF-PQ8 分级检索，单机内存压在 28GB 内。",
+              explanation: "点明头部 HNSW + 长尾 IVF-PQ8 的工业界标准分级内存账（28GB）与 800 QPS 下 11.2ms P95 压测结果。"
+            }
+          ],
+          topicKeys: ["双塔召回", "logQ 纠偏", "Faiss IVF", "HNSW", "P95", "消融实验"],
+          ask: {
+            question: "头部 HNSW 库和长尾 IVF-PQ8 库分开检索后，两路返回的内积分数尺度有量化误差差异，合并 Top-K 时怎么对齐？",
+            quickReplies: [
+              {
+                label: "从两路各取候选后统一拉取原始 FP16 向量重算精确内积排序",
+                bulletIdx: 1,
+                appendText: "合并阶段对两路初筛 Top-200 统一读取 FP16 原始向量重算精确内积重排，消除 PQ 非对称量化尺度偏移。"
+              },
+              {
+                label: "基于离线验证集对 IVF-PQ 距离分做线性仿射校准后归并",
+                bulletIdx: 1,
+                appendText: "对 IVF-PQ 近似内积做离线分位数线性校准后再与 HNSW 结果归并截断。"
+              }
+            ]
+          },
+          oralScripts: {
+            sec30: "这段实验室搜索课题针对长尾口语 Query 搜不到商品的问题，一边用高点击日志蒸馏轻量改写并预刷缓存，让长尾 Recall@50 涨了 4.2%；另一边训图文跨模态双塔，采用千万热品 HNSW 加亿级长尾 Faiss IVF-PQ8 分层建库，把单机内存控在 28GB 内，800 QPS 压测 P95 延迟 11.2ms，零少结果率降了 23%。",
+            min2: "电商搜索里约 30% 的长尾口语查询（比如“显瘦梨形身材夏装”）用传统字面倒排很容易出现零少结果。我们分两层解决：第一是离线挖掘同 Session 内用户改词后最终成交的高置信改写对，微调轻量改写模型并把高频长尾词预刷进 KV 缓存，单测让长尾切片 Recall@50 提升了 4.2%；第二是训图文融合双塔补充语义召回，在亿级底池建库时如果全用 HNSW 光邻接表就要上百 GB 内存，我们做了冷热分层——近 30 天有点击的千万热品用 HNSW 保高召回精度，剩余亿级长尾用 IVF-PQ8 压缩存储，两路各取 Top-200 后拉 FP16 原始向量做一次精确内积重排，既把单机内存控制在 28GB，又在 800 QPS 压测下把 P95 稳在 11.2ms。"
+          },
+          questions: [
+            {
+              id: "q1",
+              stage: "问题 1",
+              question: "IVF-PQ 做乘积量化压缩后内积会有有偏误差，为什么最后补一步 Top-200 原始向量精确重算（Refine / Rerank）几乎不怎么增加耗时却能大幅挽回召回率？",
+              intent: "考察对两阶段 ANN（粗量化扫描 + 极小候选集精确内积）计算与 IO 成本量级的把握。",
+              commonMistake: "担心读原始向量会拖慢几十毫秒，没算清 200 条 128 维 FP16 向量只有 50KB、SIMD 几微秒就能算完。",
+              suggestedAnswer: "因为计算量差了整整五个数量级。在亿级底池里粗筛时如果全读原始向量带宽扛不住，靠 IVF 倒排定位加 PQ 查表能在几毫秒内把范围缩到 200 个候选；而到了精算这 200 个候选时，总共只需读取 200×128×2 字节 ≈ 51.2KB 的连续或页对齐 FP16 向量，CPU AVX2/AVX-512 做 200 次 128 维点积耗时不到 0.2ms，却能彻底消除 PQ 码本量化带来的排序错位，把相对暴力检索的 Top-100 重合率从 86% 拉回 95% 以上。",
+              halfDayExp: "在 Faiss 中对比纯 IndexIVFPQ 与 IndexIVFPQR（或挂载 IndexRefineFlat(k_factor=2)）的 Recall@100 与单查询耗时增量。",
+              checkRubric: ["51.2KB", "查表", "重合率", "量化误差"]
+            }
+          ]
         }
       ]
     },
@@ -452,11 +580,14 @@ window.YW_WORKBENCH_DATA = {
       defaultJdId: "llm_infra",
       profile: {
         name: "顾言深",
-        school: "清华大学 · 软件工程 硕士（2027 届）",
+        school: "清华大学 · 软件工程 硕士（2024.09 - 2027.06）",
+        eduDetail: "GPA 3.91/4.0（专业前 4%）｜研究方向：大模型推理系统与 GPU 高性能算子；主修体系结构与编译原理",
         phone: "186-1109-7342",
         email: "guyanshen24@mails.tsinghua.edu.cn",
         targetTitle: "大模型推理优化工程师",
-        skillsLine: "C++ / CUDA / Python / Triton；熟悉 MHA / GQA / MLA 注意力显存核算、FlashAttention、vLLM PagedAttention、Prefix Cache 与线上 TTFT / TPOT 吞吐延迟折中"
+        publicationsText: "[1] 一作, \"Matrix-Absorbed Decoding for Long-Context LLMs\", MLSys 2026 Workshop",
+        honorsText: "ASC 世界大学生超级计算机竞赛 一等奖 · 清华大学综合优秀一等奖学金 · vLLM 社区累计合并 4 个性能优化 PR",
+        skillsLine: "系统与底层算子：精通 C++17 / CUDA / Triton / Python，熟悉 GPU 存储层次（HBM/SRAM）、Nsight Compute 性能剖析与算子融合\n大模型推理引擎：深入理解 MHA / GQA / MLA 显存手算账、FlashAttention、vLLM / SGLang 分页与前缀缓存调度及 TTFT / TPOT 尾延迟治理"
       },
       projects: [
         {
@@ -626,6 +757,64 @@ window.YW_WORKBENCH_DATA = {
               checkRubric: ["重复读取", "HBM", "8 轮", "页表索引"]
             }
           ]
+        },
+        {
+          id: "p3",
+          title: "基于 Triton 的稀疏 MoE 分组 GEMM 与 FP8 动态量化算子优化",
+          orgAndTime: "清华大学 · 高性能计算研究所科研与开源贡献 · 独立开发｜2025.02 - 2025.08",
+          locked: false,
+          originalText: "针对混合专家（MoE）大模型解码阶段小批量专家矩阵乘效率低的问题，使用 OpenAI Triton 编写了融合算子并加入 FP8 量化支持，大幅提升了算子执行速度和吞吐，模型精度保持不变。",
+          revisedBullets: [
+            "访存瓶颈剖析：针对 64 专家 Top-4 稀疏 MoE 在 Decode 小批量下受限 HBM 带宽痛点，基于 Nsight 定位路由重排与碎内核占单层耗时 43%。",
+            "Triton 算子融合：编写融合 Token 路由重排与 Grouped-GEMM 的 Triton 内核，引入 Per-token 激活与 128×128 块级权重 FP8 动态量化，减少近半权重访存。",
+            "精度与吞吐消融：单张 H800（Batch=32）消融压测下，MoE 解码耗时较 cuBLAS 基线降低 37%（P95 省 4.2ms），HumanEval 与 GSM8K 精度损失 <0.2%。"
+          ],
+          edits: [
+            {
+              before: "使用 OpenAI Triton 编写了融合算子并加入 FP8 量化支持，大幅提升了算子执行速度和吞吐",
+              diagnosis: "没交代稀疏 MoE 在 Decode 阶段具体融合了哪两步操作、FP8 采用逐张量还是逐块缩放粒度，也缺少相对 cuBLAS 标准基线的消融提速百分比。",
+              after: "编写融合 Token 路由重排与 Grouped-GEMM 的 Triton 内核，引入 Per-token 激活与 128×128 块级权重 FP8 动态量化，减少近半权重访存。",
+              explanation: "点明路由重排融合与 Per-token / 128×128 块级 FP8 缩放粒度，对齐工业界主流 FP8 量化规范。"
+            },
+            {
+              before: "大幅提升了算子执行速度和吞吐，模型精度保持不变",
+              diagnosis: "量化不可能绝对零误差，“精度保持不变”太满，必须给出具体基准测试集名称、精度波动范围和固定 Batch 下的真实耗时降幅。",
+              after: "单张 H800（Batch=32）消融压测下，MoE 解码耗时较 cuBLAS 基线降低 37%（P95 省 4.2ms），HumanEval 与 GSM8K 精度损失 <0.2%。",
+              explanation: "给出 H800 Batch=32 固定负载前提、37% 耗时降幅与 <0.2% 基准精度误差，严谨可信。"
+            }
+          ],
+          topicKeys: ["FlashAttention", "vLLM", "KV 缓存", "P95", "消融实验"],
+          ask: {
+            question: "在稀疏 MoE 做 Grouped-GEMM 时，不同专家分到的 Token 数极不均匀（有的 60 个、有的只有 2 个），Triton 分块 Tile 大小怎么避免大量无效 Padding 计算？",
+            quickReplies: [
+              {
+                label: "按专家负载分桶选不同 BLOCK_M（16/32/64）并跳过空专家块",
+                bulletIdx: 1,
+                appendText: "内核按各专家命中 Token 数自适应匹配 BLOCK_M=16/32/64 网格调度，避免稀疏冷专家大块零填充浪费。"
+              },
+              {
+                label: "预构建非空 Tile 偏移映射表，仅对有效 Token 块派发 CTA",
+                bulletIdx: 1,
+                appendText: "通过前置轻量前缀和生成紧凑 Tile 映射表，仅向非空专家块派发线程块消除空转。"
+              }
+            ]
+          },
+          oralScripts: {
+            sec30: "这段科研与开源工作针对 64 专家稀疏 MoE 在 Decode 小 Batch 阶段权重搬运重、内核启动碎的问题，用 Triton 写了融合路由重排的 Grouped-GEMM 内核，并加上 Per-token 激活配 128×128 块权重的 FP8 动态量化。单张 H800 在 Batch=32 压测下 MoE 层耗时比 cuBLAS 循环基线降了 37%，HumanEval 精度损失控制在 0.2% 以内。",
+            min2: "稀疏 MoE 模型在 Decode 阶段有个很头疼的硬件特性：虽然每个 Token 只激活 Top-4 专家、总 FLOPs 很省，但当在线并发 Batch=32 时，32×4=128 个专家请求摊到 64 个专家上，平均每个专家才分到 2 个 Token，却要把被激活专家的整块大权重从 HBM 搬进片上，属于极端的访存带宽受限外加几十次碎内核启动。我先用 Nsight 剖析定位出单独的路由 Permute 拷贝加循环调 cuBLAS 占了单层 43% 耗时；随后用 Triton 写了紧凑 Tile 映射的 Grouped-GEMM，在加载输入时顺手融合路由索引读取，并对激活做 Per-token FP8、对专家权重做 128×128 细粒度块级 FP8 量化防离群值溢出。在单张 H800 固定 Batch=32 消融实测，MoE 层延迟降了 37%，端到端单步 P95 省了 4.2ms，代码与数学基准掉点小于 0.2%。"
+          },
+          questions: [
+            {
+              id: "q1",
+              stage: "问题 1",
+              question: "为什么大模型做 FP8 量化时，不能简单对整个权重矩阵只存 1 个全局缩放因子（Per-tensor Scale），而要做 Per-token 激活配 128×128 块级权重缩放？",
+              intent: "考察对大模型激活离群值（Activation Outliers）和低比特动态范围截断下溢的硬件数值理解。",
+              commonMistake: "泛泛说“细粒度更准”，讲不清某几个通道出现几百倍离群值时全局 Scale 会把其余 99% 正常小权重全部压成 0 的下溢机制。",
+              suggestedAnswer: "FP8（E4M3）最大可表示数值只有 448，有效尾数仅 3 位。大模型深层激活在特定特征通道上经常出现幅值比普通元素大几十到上百倍的离群值（Outliers）：如果整个矩阵共用 1 个全局 Scale，为了不让那几个离群值溢出饱和，Scale 必须按全局最大绝对值设得很大，结果矩阵里其余 99% 的正常小数值除以这个大 Scale 后直接下溢量化成 0，模型精度瞬间崩塌。切成激活按单 Token（或 1×128 子向量）动态算 Scale、权重按 128×128 小块存独立 Scale 后，单个离群值只会影响它所在那 128 个元素的局部缩放尺度，其余块依然能吃满 FP8 的完整动态范围，而且在 Tensor Core 每算完一个 128 维 K 循环累加块做一次寄存器乘 Scale 反量化，硬件开销极小。",
+              halfDayExp: "抽一层真实 67B/14B 模型的激活张量，统计注入真实离群分布时 Per-tensor FP8 与 1×128 Per-group FP8 的余弦相似度与量化零值比例。",
+              checkRubric: ["离群值", "448", "下溢", "局部缩放"]
+            }
+          ]
         }
       ]
     },
@@ -636,11 +825,14 @@ window.YW_WORKBENCH_DATA = {
       defaultJdId: "agent_eng",
       profile: {
         name: "林澈",
-        school: "北京大学 · 智能科学与技术 硕士（2027 届）",
+        school: "北京大学 · 智能科学与技术 硕士（2024.09 - 2027.06）",
+        eduDetail: "GPA 3.87/4.0（专业前 6%）｜研究方向：代码智能体架构与强化学习后训练；主修强化学习、程序分析与分布式系统",
         phone: "136-9128-4605",
         email: "linche.ai@pku.edu.cn",
         targetTitle: "Agent Harness 与强化学习工程师",
-        skillsLine: "Python / Go / PyTorch / vLLM / Docker；熟悉 Agent Harness 上下文编排、Prefix Cache 命中治理、MCP 沙箱隔离、pass@k 轨迹评测与 GRPO / GDPO 工具调用后训练"
+        publicationsText: "[1] 一作, \"Cache-Preserving Context Compaction for Coding Agents\", ACL 2026 Findings（850+ Stars）",
+        honorsText: "全国大学生计算机系统能力大赛 一等奖 · 北京大学五四奖学金 · SWE-bench 开源工具链社区贡献者",
+        skillsLine: "系统与推理工程：熟练掌握 Python / Go / PyTorch / vLLM / Docker，熟悉多租户容器隔离、MCP 协议网关与异步强化学习采样管线\nAgent 与对齐栈：深入掌握 Agent Harness 只追加上下文编排、Prefix Cache 命中治理、AST 代码检索、pass@k / pass^k 评测与 GRPO / GDPO"
       },
       projects: [
         {
@@ -810,6 +1002,174 @@ window.YW_WORKBENCH_DATA = {
               checkRubric: ["基础设施", "退出码", "惩罚", "屏蔽"]
             }
           ]
+        },
+        {
+          id: "p3",
+          title: "仓库级 AST 符号图混合检索 MCP 服务与确定性轨迹回放平台",
+          orgAndTime: "北京大学 · 智能学院开源智能体基础设施项目 · 核心作者｜2025.03 - 2025.09",
+          locked: false,
+          originalText: "开发了面向大型代码仓库的混合检索工具与 Agent 评测回放系统。用 Tree-sitter 解析代码语法树结合向量检索提高跨文件函数定位准确率，并封装成 MCP 工具供智能体调用；同时搭建容器快照回放平台加速离线评测。",
+          revisedBullets: [
+            "语法树混合检索：针对定长切块割裂跨文件调用链痛点，基于 Tree-sitter 构建 AST 符号图并与 HNSW 向量做倒数秩融合（RRF），封装为只读 MCP 服务。",
+            "定位消融与延迟控制：在 50 万行开源仓库基准做消融实验，Top-10 缺陷文件定位召回率较纯向量分块提升 +14.6%，单次查询 P95 耗时控制在 38ms 内。",
+            "确定性快照回放：基于 OverlayFS 分层镜像与工具输出录制构建离线轨迹回放器，支持从任意历史步分叉重跑，200 题回归评测耗时由 3.5h 缩至 26min。"
+          ],
+          edits: [
+            {
+              before: "用 Tree-sitter 解析代码语法树结合向量检索提高跨文件函数定位准确率，并封装成 MCP 工具供智能体调用",
+              diagnosis: "没点出传统按字符硬切块破坏代码结构的具体痛点，也没写 AST 符号图与向量检索怎么融合打分、以及在多大代码规模下测出的定位召回增益。",
+              after: "针对定长切块割裂跨文件调用链痛点，基于 Tree-sitter 构建 AST 符号图并与 HNSW 向量做倒数秩融合（RRF），封装为只读 MCP 服务。",
+              explanation: "讲清 AST 调用图 + HNSW 倒数秩融合（RRF）的组合检索机制，以及 50 万行仓库 +14.6% Top-10 召回率与 38ms P95。"
+            },
+            {
+              before: "同时搭建容器快照回放平台加速离线评测",
+              diagnosis: "缺少容器文件系统分层技术手段、是否支持中间步分叉排障，以及评测时间具体缩短了多少倍。",
+              after: "基于 OverlayFS 分层镜像与工具输出录制构建离线轨迹回放器，支持从任意历史步分叉重跑，200 题回归评测耗时由 3.5h 缩至 26min。",
+              explanation: "补齐 OverlayFS 分层快照与任意步分叉重跑细节，给出 3.5 小时压到 26 分钟的扎实工程收益。"
+            }
+          ],
+          topicKeys: ["MCP 沙箱", "Agent Harness", "HNSW", "P95", "消融实验"],
+          ask: {
+            question: "当 Agent 在沙箱里刚修改了 3 个本地文件还没提交 git 时，你的 AST + 向量索引怎么保证查到的是最新改过的代码而不是旧快照？",
+            quickReplies: [
+              {
+                label: "基于 git status 脏文件列表做内存增量重解析并覆盖旧文件槽位",
+                bulletIdx: 1,
+                appendText: "每次检索前按工作区脏文件 mtime 触发毫秒级增量 Tree-sitter 重解析与局部向量覆盖，避免读到陈旧符号。"
+              },
+              {
+                label: "基础镜像预建只读底库 + 内存维护脏文件 Overlay 差量索引",
+                bulletIdx: 1,
+                appendText: "采用只读基线索引配内存脏文件差量表双层查询，单文件修改增量刷新耗时 <5ms。"
+              }
+            ]
+          },
+          oralScripts: {
+            sec30: "这段开源项目解决代码 Agent 在几十万行大仓库里纯靠 grep 或定长向量切块找不全跨文件调用链的问题。我用 Tree-sitter 抽 AST 函数定义与调用边，配合 HNSW 向量做倒数秩融合封装成只读 MCP 服务，在 50 万行仓库消融下 Top-10 定位召回率提了 14.6%、查询 P95 38ms；配套基于 OverlayFS 的分叉轨迹回放平台把 200 题评测从 3.5 小时压到 26 分钟。",
+            min2: "在大型仓库修 Bug 时，普通 RAG 按 500 字硬切代码块会把一个长函数劈成两半，而且顺着报错找上游调用方时语义相似度往往不高。我用 Tree-sitter 按函数/类语法边界切块，同时抽出一张轻量符号调用图，查询时一路跑 HNSW 语义检索，另一路顺着报错符号展开一跳调用邻居，用倒数秩融合（RRF）合并不依赖两边分数标尺对齐，并对沙箱内刚改过的脏文件做增量覆盖刷新，在 50 万行仓库上 Top-10 缺陷文件召回率涨了 14.6%，单次查询 P95 38ms。另外为了加速日常调 Agent Harness 的回归验证，我基于 OverlayFS 快照做了确定性回放器，把 200 题回归耗时从 3.5 小时降到 26 分钟。"
+          },
+          questions: [
+            {
+              id: "q1",
+              stage: "问题 1",
+              question: "把关键词/符号检索和稠密向量检索合并排序时，为什么常用倒数秩融合（RRF, 1/(k + rank)）而不是直接把两路原始分数加权相加？",
+              intent: "考察多路异构检索归并时的分数分布失配（Score Calibration Mismatch）常识。",
+              commonMistake: "以为把 BM25 分数和余弦相似度各自做个 Min-Max 归一化相加就很稳，忽略了离群高分会把整路分布压扁。",
+              suggestedAnswer: "因为两路检索的原始分数物理尺度和分布形态完全不可比：BM25 或图匹配分没有固定上界且长尾极陡（命中稀有符号可能飙到 30 分，普通命中只有 4 分），而余弦相似度挤在 0.65~0.85 的窄区间里。如果直接相加或者做单次查询内的 Min-Max 归一化，一旦某条结果在 BM25 上出现一个极端离群高分，Min-Max 会把第 2 名到第 20 名的分数全部压扁到接近 0，导致向量路完全主导。RRF 只看每路内部的相对名次 1/(60 + rank)，对单调尺度变换和离群极值完全免疫，无需训练额外校准参数就能稳定奖励两路同时排在前列的候选。",
+              halfDayExp: "在 200 条真实代码定位查询上对比“原始分 Min-Max 等权相加”与“RRF(k=60)”在存在稀有标识符离群高分切片上的 MRR@10 稳定性。",
+              checkRubric: ["上界", "离群", "相对名次", "60"]
+            }
+          ]
+        }
+      ]
+    },
+
+    thin_incomplete: {
+      id: "thin_incomplete",
+      tabLabel: "情况① 简历不完整 · 陈宇航",
+      defaultJdId: "sra_rank",
+      profile: {
+        name: "陈宇航",
+        school: "华中科技大学 · 计算机技术 硕士（2027 届）",
+        phone: "137-2048-9103",
+        email: "chenyuhang@hust.edu.cn",
+        targetTitle: "推荐算法工程师",
+        skillsLine: "熟悉 Python、PyTorch；了解常见深度学习推荐模型。"
+      },
+      projects: [
+        {
+          id: "tp1",
+          title: "短视频推荐精排模型特征与结构优化",
+          orgAndTime: "某内容互联网公司 · 推荐算法实习生｜2026.03 - 2026.07",
+          locked: false,
+          originalText: "负责短视频推荐精排模型日常迭代，引入了用户长序列行为特征并升级了特征交叉结构，离线 AUC 和线上观看时长均有明显提升。",
+          revisedBullets: [
+            "负责短视频推荐精排模型日常迭代，引入了用户长序列行为特征并升级了特征交叉结构，离线 AUC 和线上观看时长均有明显提升。"
+          ],
+          edits: [
+            {
+              before: "引入了用户长序列行为特征并升级了特征交叉结构，离线 AUC 和线上观看时长均有明显提升",
+              diagnosis: "整段经历仅 1 句笼统概括（不足 50 字），既没交代序列长度从多少扩到多少、用了什么交叉网络，也没拆清离线 GAUC 单变量消融与线上 P95 延迟代价，导致一页纸大量留白且初筛缺乏说服力。",
+              after: "特征交叉与长序列升级：将精排交叉层由 DCN-v2 升级为 RankMixer 并基于 TWIN 扩充用户近 5000 条行为序列，固定骨干做单变量消融，离线 GAUC 累计提升 +0.24%，在线 P95 耗时控制在 18ms 内。",
+              explanation: "按“基线痛点 → 具体结构 → 消融指标 → 延迟边界”四要素展开，既填实版面又立住工程细节。"
+            }
+          ],
+          topicKeys: ["DIN", "DCN-v2", "RankMixer", "TWIN", "GAUC", "P95", "消融实验"]
+        },
+        {
+          id: "tp2",
+          title: "电商场景点击与转化多目标联合建模",
+          orgAndTime: "校企合作推荐算法课题 · 核心参与｜2025.09 - 2026.01",
+          locked: false,
+          originalText: "针对点击率与转化率多任务学习的跷跷板现象，引入 PLE 与 ESMM 模型并做了概率校准，提升了转化预估准确度。",
+          revisedBullets: [
+            "针对点击率与转化率多任务学习的跷跷板现象，引入 PLE 与 ESMM 模型并做了概率校准，提升了转化预估准确度。"
+          ],
+          edits: [
+            {
+              before: "引入 PLE 与 ESMM 模型并做了概率校准，提升了转化预估准确度",
+              diagnosis: "只有模型名词罗列，缺少负采样比例、校准公式（如 Log-Odds / 保序回归）以及 PCOC 与稀疏转化 GAUC 的具体变化数字。",
+              after: "多目标解耦与校准：采用双层 PLE 隔离点击与下单梯度干扰，结合对数空间 ESMM 全空间建模使转化离线 GAUC +0.19%；针对 1:5 负采样做 Log-Odds 修正，将 PCOC 由 1.32 拉回 1.01。",
+              explanation: "展开多目标分工与负采样 PCOC 校准账本，消除干瘪名录感。"
+            }
+          ],
+          topicKeys: ["MMoE", "PLE", "ESMM", "GAUC", "PCOC"]
+        },
+        {
+          id: "tp3",
+          title: "新闻推荐系统冷启动召回竞赛项目",
+          orgAndTime: "大数据推荐算法竞赛 · 队长｜2025.04 - 2025.07",
+          locked: false,
+          originalText: "构建双塔向量召回与多路特征融合方案解决新文章冷启动分发，在复赛测试集上取得了前排成绩。",
+          revisedBullets: [
+            "构建双塔向量召回与多路特征融合方案解决新文章冷启动分发，在复赛测试集上取得了前排成绩。"
+          ],
+          edits: [
+            {
+              before: "构建双塔向量召回与多路特征融合方案解决新文章冷启动分发，在复赛测试集上取得了前排成绩",
+              diagnosis: "未写明批内负采样偏置如何处理、冷启动图文特征怎么接入，也缺少 Recall@K 增益与具体排名百分比。",
+              after: "冷启动双塔召回：融合新闻文本编码与协同表征训练双塔模型，引入 logQ 批内采样纠偏与粗排半困难负样本（1:4 混训），冷启动切片 Recall@100 提升 +3.8%，获复赛 Top 3%（18/620）。",
+              explanation: "补齐 logQ 纠偏、难负例配比、Recall@100 涨幅与具体参赛排名分位。"
+            }
+          ],
+          topicKeys: ["双塔召回", "logQ 纠偏", "Faiss IVF"]
+        }
+      ]
+    },
+
+    thin_lack_proj: {
+      id: "thin_lack_proj",
+      tabLabel: "情况② 缺少项目 · 赵子昂",
+      defaultJdId: "sra_rank",
+      profile: {
+        name: "赵子昂",
+        school: "某重点高校 · 软件工程 硕士（2024.09 - 2027.06）",
+        eduDetail: "主修课程：机器学习、数据结构与算法、数据库系统、Python 程序设计",
+        phone: "158-0192-3374",
+        email: "zhaoziang@stu.edu.cn",
+        targetTitle: "算法工程师（搜广推 / 大模型方向）",
+        skillsLine: "熟悉 Python、C++、PyTorch 基础；修读过推荐系统与大模型导论课程。"
+      },
+      projects: [
+        {
+          id: "lp1",
+          title: "基于协同过滤与基础 MLP 的电影评分预测课程大作业",
+          orgAndTime: "研究生课程综合实验 · 个人完成｜2025.10 - 2025.12",
+          locked: false,
+          originalText: "在公开 MovieLens-1M 数据集上实现了 ItemCF 协同过滤与双层 MLP 排序模型，对比了不同嵌入维度的离线 RMSE 与 AUC 表现，完成了特征预处理与评估可视化脚本。",
+          revisedBullets: [
+            "公开集基线复现：基于 MovieLens-1M（100 万条评分）按时间戳切分训练与测试集，独立复现 ItemCF 召回与双层 MLP 排序基线，离线全站 AUC 达 0.782。",
+            "特征嵌入对比实验：固定学习率与正则系数，对比 16/32/64 维 ID Embedding 在低频冷启动用户分群上的过拟合拐点，通过 L2 权重衰减使验证集 LogLoss 降低 1.4%。"
+          ],
+          edits: [
+            {
+              before: "在公开 MovieLens-1M 数据集上实现了 ItemCF 协同过滤与双层 MLP 排序模型，对比了不同嵌入维度的离线 RMSE 与 AUC 表现",
+              diagnosis: "单段课堂作业即使把措辞改严谨，在工业界算法岗初筛中也明显缺少大规模序列建模、向量索引或大模型推理压测等实战项目支撑（整页纸仍留白过半），切忌硬编虚假大厂实习，建议补充 1~2 段高含金量工业级实战项目。",
+              after: "基于 MovieLens-1M（100 万条评分）按时间戳切分训练与测试集，独立复现 ItemCF 召回与双层 MLP 排序基线，离线全站 AUC 达 0.782。",
+              explanation: "先把现有课程实验写诚实、写规范，再通过实战陪跑扩充真正拿得出手的核心项目。"
+            }
+          ],
+          topicKeys: ["AUC", "GAUC", "消融实验"]
         }
       ]
     },

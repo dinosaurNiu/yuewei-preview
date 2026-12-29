@@ -148,7 +148,7 @@
       position: absolute;
       top: calc(100% + 6px);
       right: 0;
-      width: 236px;
+      width: 264px;
       background: var(--panel);
       border: 1px solid var(--line-strong);
       border-radius: 11px;
@@ -1455,6 +1455,203 @@
       font-weight: 750;
     }
 
+    /* 实时改动→整页效果反馈条（置于无边框预览画板内，0 嵌套边框） */
+    .a4-effect-bar {
+      background: rgba(255, 255, 255, 0.72);
+      border-radius: 9px;
+      padding: 8px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 11.8px;
+      color: var(--ink2);
+    }
+
+    html[data-color-mode="dark"] .a4-effect-bar {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .a4-effect-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .a4-dual-track {
+      position: relative;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(20, 22, 28, 0.10);
+      overflow: hidden;
+    }
+
+    html[data-color-mode="dark"] .a4-dual-track {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .a4-dual-orig {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      background: rgba(100, 108, 124, 0.35);
+      border-radius: 999px;
+      transition: width 0.22s ease;
+    }
+
+    .a4-dual-cur {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      background: var(--ok);
+      border-radius: 999px;
+      transition: width 0.22s ease;
+      opacity: 0.88;
+    }
+
+    .a4-dual-cur.warn {
+      background: #d4a857;
+    }
+
+    .a4-dual-cur.over {
+      background: var(--danger);
+    }
+
+    /* 纸面零位移实时高亮（不改变字宽、行距与断行位置，确保与打印 PDF 100% 同行同字） */
+    @keyframes a4PulseSpot {
+      0% { background-color: rgba(212, 168, 87, 0.36); }
+      100% { background-color: rgba(212, 168, 87, 0.14); }
+    }
+
+    .a4-hl-metric {
+      background: rgba(16, 185, 129, 0.14);
+      color: #0b513b;
+      border-radius: 2px;
+    }
+
+    .a4-hl-bullet {
+      box-shadow: -2.5px 0 0 rgba(16, 185, 129, 0.62);
+    }
+
+    .a4-live-spot {
+      background-color: rgba(212, 168, 87, 0.15);
+      box-shadow: -3.5px 0 0 #d4a857;
+      border-radius: 2px;
+      animation: a4PulseSpot 1.1s ease-out;
+    }
+
+    .a4-clickable-sec {
+      cursor: pointer;
+      transition: background-color 0.14s ease;
+    }
+
+    .a4-clickable-sec:hover {
+      background-color: rgba(212, 168, 87, 0.06);
+    }
+
+    .a4-orig-watermark {
+      position: absolute;
+      top: 12px;
+      right: 48px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #92400e;
+      font-size: 11.2px;
+      font-weight: 750;
+      pointer-events: none;
+    }
+
+    /* 半页/单薄简历在 A4 下半页留白区的非打印分流引导框（打印/导出 PDF 时严格隐藏） */
+    .a4-underfill-guide {
+      margin-top: 22px;
+      padding: 18px 20px;
+      border: 1.5px dashed #d5c295;
+      border-radius: 10px;
+      background: #fcfaf4;
+      color: #2c2f38;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .a4-underfill-guide.case-lack {
+      border-color: #c89d46;
+      background: #fbf6e9;
+    }
+
+    .a4-uf-btn {
+      padding: 6px 13px;
+      border-radius: 7px;
+      border: none;
+      font-size: 12.4px;
+      font-weight: 750;
+      font-family: inherit;
+      cursor: pointer;
+      background: #171920;
+      color: #f6e4bf;
+    }
+
+    .a4-uf-btn.secondary {
+      background: rgba(23, 25, 32, 0.08);
+      color: #1e212a;
+    }
+
+    /* 左栏单层单薄简历分流诊断卡片（严格 1 层边框，无内层边框盒） */
+    .underfill-diag-card {
+      background: var(--gold-bg);
+      border: 1px solid var(--gold-line);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .underfill-diag-card.case-2v1 {
+      background: linear-gradient(135deg, var(--gold-bg) 0%, var(--panel) 100%);
+      border-color: var(--gold);
+    }
+
+    /* 手机端可选顶部同屏实时看纸小窗（默认收起保首屏 1 秒直露正文，开启后边改边看整页变化） */
+    .mobile-inline-preview-btn {
+      display: none !important;
+    }
+
+    .mobile-inline-a4-drawer {
+      display: none;
+    }
+
+    @media (max-width: 1060px) {
+      .mobile-inline-preview-btn {
+        display: inline-flex !important;
+      }
+      .mobile-inline-a4-drawer.open {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        position: sticky;
+        top: 90px;
+        z-index: 118;
+        background: #e6e3dc;
+        border-radius: 11px;
+        padding: 9px 10px 10px;
+        box-shadow: 0 8px 24px rgba(15, 18, 24, 0.14);
+      }
+      html[data-color-mode="dark"] .mobile-inline-a4-drawer.open {
+        background: #101319;
+      }
+    }
+
+    .mobile-inline-a4-scroll {
+      max-height: 230px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      display: flex;
+      justify-content: center;
+      border-radius: 5px;
+    }
+
     /* 单页 1123px 物理裁切警戒线（仅超出单页高度时在屏幕显示） */
     .a4-page-cutline {
       position: absolute;
@@ -1513,15 +1710,15 @@
     }
 
     .mobile-a4-modal-hd {
-      height: 50px;
-      padding: 0 14px;
+      min-height: 48px;
+      padding: 8px 12px;
       background: #15171c;
       color: #eceef2;
       border-bottom: 1px solid rgba(255, 255, 255, 0.1);
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      flex-direction: column;
+      justify-content: center;
+      gap: 7px;
       flex-shrink: 0;
     }
 
@@ -1863,8 +2060,17 @@
         border: none !important;
         min-height: 0 !important;
       }
-      .only-print .a4-page-cutline {
+      .only-print .a4-page-cutline,
+      .only-print .a4-underfill-guide,
+      .only-print .a4-orig-watermark {
         display: none !important;
+      }
+      .only-print .a4-hl-metric,
+      .only-print .a4-hl-bullet,
+      .only-print .a4-live-spot {
+        background: transparent !important;
+        box-shadow: none !important;
+        color: inherit !important;
       }
     }
   </style>
@@ -1907,19 +2113,28 @@
   <!-- 手机端全屏 A4 纸张等比缩放预览弹窗 -->
   <div id="mobileA4Modal" class="mobile-a4-modal">
     <div class="mobile-a4-modal-hd">
-      <div style="display:flex;align-items:center;gap:6px;min-width:0;">
-        <strong style="font-size:13px;white-space:nowrap;">一页纸预览</strong>
-        <span id="mobileModalFitBadge" class="wb-ink-badge ok">严格一页</span>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;">
+        <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+          <strong style="font-size:13px;white-space:nowrap;">A4 一页纸</strong>
+          <span id="mobileModalFitBadge" class="wb-ink-badge ok">严格一页</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+          <button type="button" id="mobileZoomToggleBtn" class="wb-top-btn" style="height:27px;padding:0 8px;background:#232731;color:#eceef2;border-color:rgba(255,255,255,0.16);" onclick="toggleMobileA4Zoom()">放大看字</button>
+          <button type="button" class="wb-top-btn" style="height:27px;padding:0 9px;background:#d4a857;color:#14161a;border-color:#d4a857;font-weight:750;" onclick="exportCleanA4Pdf()">导出 PDF</button>
+          <button type="button" class="wb-top-btn" style="height:27px;padding:0 8px;background:transparent;color:#eceef2;border-color:rgba(255,255,255,0.2);" onclick="closeMobileA4Modal()">✕</button>
+        </div>
       </div>
-      <div style="display:flex;align-items:center;gap:5px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;">
+        <div class="a4-density-pills dark-pills" role="group" aria-label="移动端改动对比视图">
+          <button type="button" id="mobModeBtn_original" class="a4-density-btn" onclick="setA4ViewMode('original')">原稿</button>
+          <button type="button" id="mobModeBtn_highlight" class="a4-density-btn active" onclick="setA4ViewMode('highlight')">改动高亮</button>
+          <button type="button" id="mobModeBtn_clean" class="a4-density-btn" onclick="setA4ViewMode('clean')">净版定稿</button>
+        </div>
         <div class="a4-density-pills dark-pills" role="group" aria-label="移动端一页密度">
           <button type="button" id="mobDensityBtn_compact" class="a4-density-btn" onclick="setA4Density('compact')">紧凑</button>
           <button type="button" id="mobDensityBtn_standard" class="a4-density-btn active" onclick="setA4Density('standard')">标准</button>
           <button type="button" id="mobDensityBtn_airy" class="a4-density-btn" onclick="setA4Density('airy')">舒展</button>
         </div>
-        <button type="button" id="mobileZoomToggleBtn" class="wb-top-btn" style="height:27px;padding:0 8px;background:#232731;color:#eceef2;border-color:rgba(255,255,255,0.16);" onclick="toggleMobileA4Zoom()">放大</button>
-        <button type="button" class="wb-top-btn" style="height:27px;padding:0 8px;background:#d4a857;color:#14161a;border-color:#d4a857;font-weight:750;" onclick="exportCleanA4Pdf()">PDF</button>
-        <button type="button" class="wb-top-btn" style="height:27px;padding:0 8px;background:transparent;color:#eceef2;border-color:rgba(255,255,255,0.2);" onclick="closeMobileA4Modal()">✕</button>
       </div>
     </div>
     <div id="mobileA4ModalBody" class="mobile-a4-modal-body" onclick="if(event.target===this)closeMobileA4Modal()">
@@ -1985,6 +2200,52 @@
     </div>
   </div>
 
+  <!-- 情况②「简历缺少核心项目」专属：跃维 2v1 导师陪跑项目扩充方案弹窗（严格单层边框 + 内部细线分区） -->
+  <div id="mentoring2v1ModalBackdrop" class="modal-backdrop" onclick="if(event.target===this)closeMentoring2v1Modal()">
+    <div class="modal-card" style="max-width:560px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+        <div>
+          <div style="font-size:11.5px;font-weight:750;color:var(--gold-deep);margin-bottom:3px;">针对「情况② 简历缺少实战项目」专项解决方案</div>
+          <div style="font-size:17px;font-weight:850;color:var(--ink);line-height:1.35;">🚀 跃维 2v1 算法求职陪跑 · 增加与丰富硬核项目</div>
+        </div>
+        <button type="button" class="quick-chip" style="background:var(--panel-soft);color:var(--ink2);" onclick="closeMentoring2v1Modal()">关闭 ✕</button>
+      </div>
+
+      <div style="font-size:13px;color:var(--ink2);line-height:1.68;">
+        当简历只有 1 段课堂实验或单薄经历（不足半页）时，靠堆砌空洞套话强行拉长在二面 Tech Lead 追问下必露馅。跃维 <strong>2v1 陪跑</strong>通过<strong>「1 位一线算法技术导师 + 1 位求职规划与简历导师」</strong>双导师带教，帮你真正做出经得起深挖的工业级项目：
+      </div>
+
+      <div style="border-top:1px solid var(--line);padding-top:11px;display:flex;flex-direction:column;gap:9px;font-size:12.8px;color:var(--ink2);line-height:1.64;">
+        <div>
+          <strong style="color:var(--ink);">① 一线算法导师带做 1~2 段全链路项目：</strong>依托《Prism 统一课程》代码底座，亲手跑通基线复现、单变量消融对比表与 GPU 显存 / P95 尾延迟压测，沉淀真实可查的代码仓库与实验账本。
+        </div>
+        <div>
+          <strong style="color:var(--ink);">② 简历与规划导师精修一页纸 + 模拟追问：</strong>把实验数据打磨成 90%+ 饱满度的一页纸简历，配套 30 秒/2 分钟口述稿与三轮模拟深挖，直通秋招/春招核心岗投递。
+        </div>
+      </div>
+
+      <div style="border-top:1px solid var(--line);padding-top:11px;display:flex;flex-direction:column;gap:8px;">
+        <div style="font-size:12.5px;font-weight:750;color:var(--ink);">选择你的目标方向，一键在右侧 A4 白纸实时预览「加入陪跑实战项目后」的整页效果：</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;" id="mentoringTrackPills">
+          <button type="button" id="m2v1Track_sra" class="quick-chip" style="padding:6px 12px;" onclick="selectMentoringPreviewTrack('sra')">✓ 搜广推精排与召回方向</button>
+          <button type="button" id="m2v1Track_llm" class="quick-chip" style="padding:6px 12px;background:var(--panel-soft);color:var(--ink2);" onclick="selectMentoringPreviewTrack('llm')">大模型推理加速方向</button>
+          <button type="button" id="m2v1Track_agent" class="quick-chip" style="padding:6px 12px;background:var(--panel-soft);color:var(--ink2);" onclick="selectMentoringPreviewTrack('agent')">Agent Harness 与 RL 方向</button>
+        </div>
+        <div id="mentoringTrackPreviewDesc" style="font-size:12.3px;color:var(--muted);line-height:1.6;">
+          将为你补充《短视频信息流精排 RankMixer 特征交叉与 TWIN 万级长序列压测》+《双塔召回 logQ 采样纠偏与 HNSW 检索调优》实战课题样板，直观查看从半页单薄简历升级为饱满一页纸的效果。
+        </div>
+      </div>
+
+      <div style="border-top:1px solid var(--line);padding-top:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="quick-chip" style="padding:7px 12px;background:var(--panel-soft);color:var(--ink);" onclick="copyMentoringConsultBrief()">📋 复制诊断摘要咨询导师</button>
+          <a class="quick-chip" style="padding:7px 12px;background:var(--panel-soft);color:var(--blue);text-decoration:none;" href="./courses.html?lesson=12.2">📖 看 Prism 项目课 ↗</a>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="applyMentoringBlueprintToPaper()">👀 填入陪跑项目样板，实时看整页效果 →</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 全局轻提示 -->
   <div id="wbToast" class="toast-float"></div>
 
@@ -2016,6 +2277,10 @@
       mla: "llm_mla",
       agent_cache: "agent_cache",
       agent: "agent_cache",
+      thin_incomplete: "thin_incomplete",
+      incomplete: "thin_incomplete",
+      thin_lack_proj: "thin_lack_proj",
+      lack_proj: "thin_lack_proj",
       custom: "custom"
     };
 
@@ -2312,6 +2577,8 @@
       return "today";
     }
 
+    var DEMO_SCHEMA_VER = 3;
+
     function normalizeCandidate(rawCand, fallbackId) {
       var c = cloneDeep(rawCand || {});
       c.id = c.id || fallbackId || "rec_rankmixer";
@@ -2321,6 +2588,7 @@
       c.profile = {
         name: p.name || "候选人",
         school: p.school || p.edu || "",
+        eduDetail: typeof p.eduDetail === "string" ? p.eduDetail : "",
         phone: p.phone || "",
         email: p.email || "",
         targetTitle: p.targetTitle || p.role || "算法工程师",
@@ -2348,6 +2616,7 @@
       pr.title = pr.title || ("项目经历 " + (idx + 1));
       pr.orgAndTime = pr.orgAndTime || "";
       pr.locked = Boolean(pr.locked);
+      pr.isMentoringSample = Boolean(pr.isMentoringSample);
       pr.originalText = typeof pr.originalText === "string" ? pr.originalText : "";
       if (Array.isArray(pr.revisedBullets)) {
         pr.revisedBullets = pr.revisedBullets.map(function(b) { return String(b || "").trim(); }).filter(Boolean);
@@ -2475,7 +2744,13 @@
       practiceRecords: {},
       jobs: [],
 
-      // 简历精修内部交互开关
+      // 简历精修与右侧 A4 实时联动状态
+      a4ViewMode: "highlight",        // "original" (原稿效果) | "highlight" (改动高亮) | "clean" (净版定稿)
+      mobileInlinePreviewOpen: false, // 手机端顶部同屏实时看纸小窗开关
+      liveFocusTarget: null,          // { type, projId, bulletIdx, label, ts } 实时纸面聚光定位
+      lastLiveEditLabel: "",          // 最近一次改动同步说明
+      measuredA4HeightMap: {},        // 真实浏览器渲染的 794px A4 像素高度缓存
+      mentoringPreviewTrack: "sra",   // "sra" | "llm" | "agent" 2v1 陪跑课题预览方向
       showCheckupJdEditor: false,
       inspectedMissingKw: "",
       previewCollapsed: false,
@@ -2571,8 +2846,19 @@
       return c;
     }
 
+    function invalidateCandidateMeasuredHeight(cid) {
+      var targetId = cid || state.currentCandidateId;
+      var map = state.measuredA4HeightMap || {};
+      var prefix = targetId + "__";
+      Object.keys(map).forEach(function(k) {
+        if (k.indexOf(prefix) === 0) delete map[k];
+      });
+    }
+
     function markCandidateDirty(cid) {
-      state.dirtyCandidates[cid || state.currentCandidateId] = true;
+      var targetId = cid || state.currentCandidateId;
+      state.dirtyCandidates[targetId] = true;
+      invalidateCandidateMeasuredHeight(targetId);
     }
 
     var saveTimer = null;
@@ -2595,6 +2881,7 @@
           }
         });
         var payload = {
+          demoSchemaVer: DEMO_SCHEMA_VER,
           hasRealData: hasExternalWorkbenchData(),
           activeView: state.activeView,
           resumeSubTab: state.resumeSubTab,
@@ -2639,6 +2926,7 @@
             var saved = JSON.parse(rawSaved);
             var realNow = hasExternalWorkbenchData();
             var compatibleSource = (!realNow) || Boolean(saved.hasRealData);
+            var sameDemoSchema = saved.demoSchemaVer === DEMO_SCHEMA_VER;
 
             if (saved.activeView) {
               if (saved.activeView === "checkup") {
@@ -2672,7 +2960,7 @@
             if (saved.practiceRecords && typeof saved.practiceRecords === "object") {
               state.practiceRecords = saved.practiceRecords;
             }
-            if (compatibleSource && saved.editedCandidates && typeof saved.editedCandidates === "object") {
+            if (compatibleSource && sameDemoSchema && saved.editedCandidates && typeof saved.editedCandidates === "object") {
               Object.keys(saved.editedCandidates).forEach(function(cid) {
                 if (saved.editedCandidates[cid]) {
                   state.candidates[cid] = normalizeCandidate(saved.editedCandidates[cid], cid);
@@ -2992,11 +3280,11 @@
       };
     }
 
-    /* 对齐真实 794px A4 纸三挡密度的字数与单页容量参数 */
+    /* 对齐真实 794px × 1123px A4 纸三挡密度的物理像素高度与字数参数 */
     var A4_DENSITY_PRESETS = {
-      compact: { charsPerLine: 56, maxLines: 47, label: "紧凑" },
-      standard: { charsPerLine: 50, maxLines: 40, label: "标准" },
-      airy: { charsPerLine: 47, maxLines: 34, label: "舒展" }
+      compact: { charsPerLine: 56, maxLines: 55, padPx: 58, headPx: 63, secChromePx: 34, projChromePx: 26, linePx: 17.6, bulletGapPx: 2.0, label: "紧凑" },
+      standard: { charsPerLine: 50, maxLines: 46, padPx: 84, headPx: 80, secChromePx: 45, projChromePx: 33, linePx: 20.6, bulletGapPx: 3.5, label: "标准" },
+      airy: { charsPerLine: 47, maxLines: 38, padPx: 98, headPx: 94, secChromePx: 55, projChromePx: 40, linePx: 22.9, bulletGapPx: 5.0, label: "舒展" }
     };
 
     function getCandidateDensityConfig(cand) {
@@ -3027,62 +3315,259 @@
       };
     }
 
-    function estimateCandidateA4Usage(cand) {
+    function getProjectOriginalBullets(pr) {
+      var raw = String((pr && pr.originalText) || "").trim();
+      if (!raw) {
+        return (pr && pr.revisedBullets) ? pr.revisedBullets.slice(0, 1) : [];
+      }
+      return raw.split("\n").map(function(s) {
+        return s.replace(/^[-•*·]\s*/, "").replace(/^\d+[\.\、]\s*/, "").trim();
+      }).filter(Boolean);
+    }
+
+    /* 识别半页/单薄简历的两类具体成因：情况① 简历不完整/细节未展开 vs 情况② 缺少核心项目支撑 */
+    function classifyUnderfillCase(cand, pct, isOver, activeProjects) {
+      var projects = activeProjects || (cand && cand.projects) || [];
+      var hasMentoringSample = projects.some(function(pr) { return Boolean(pr.isMentoringSample); });
+      var substantiveCount = 0;
+      var totalBullets = 0;
+      var totalChars = 0;
+      var shortProjectsCount = 0;
+
+      projects.forEach(function(pr) {
+        var bList = (pr.revisedBullets || []).filter(Boolean);
+        var joined = bList.join("");
+        totalBullets += bList.length;
+        totalChars += joined.length;
+        var isPlaceholder = /在此粘贴本段原始经历|简述业务场景规模/.test(joined);
+        if (!isPlaceholder && joined.length >= 28) {
+          substantiveCount += 1;
+        }
+        if (bList.length <= 2 && joined.length < 155) {
+          shortProjectsCount += 1;
+        }
+      });
+
+      var p = (cand && cand.profile) || {};
+      var missingModules = [];
+      if (!p.eduDetail || !p.eduDetail.trim()) missingModules.push("主修课程/成绩方向");
+      if ((!p.publicationsText || !p.publicationsText.trim()) && (!p.honorsText || !p.honorsText.trim())) {
+        missingModules.push("竞赛获奖/论文开源");
+      }
+      if (!p.skillsLine || parseMultilineBullets(p.skillsLine).length < 2 && p.skillsLine.trim().length < 55) {
+        missingModules.push("分层技术栈明细");
+      }
+
+      var avgBullets = projects.length > 0 ? (totalBullets / projects.length) : 0;
+
+      if (isOver) {
+        return {
+          caseType: "none",
+          hasMentoringSample: hasMentoringSample,
+          substantiveCount: substantiveCount,
+          avgBullets: avgBullets,
+          shortProjectsCount: shortProjectsCount,
+          missingModules: missingModules
+        };
+      }
+
+      // 情况②：简历中缺少项目（0~1 段有效项目，或总项目不足以支撑算法岗一页纸技术深度）
+      if (projects.length <= 1 || (substantiveCount <= 1 && pct < 75)) {
+        return {
+          caseType: "lack_projects",
+          label: "情况②：简历中缺少核心项目",
+          hasMentoringSample: hasMentoringSample,
+          substantiveCount: substantiveCount,
+          avgBullets: avgBullets,
+          shortProjectsCount: shortProjectsCount,
+          missingModules: missingModules
+        };
+      }
+
+      // 情况①：简历不完整 / 项目细节未展开（已有 >=2 段项目骨架，但句子干瘪/缺四要素拓展或漏填附加模块，导致篇幅单薄）
+      if (pct < 76 || avgBullets < 2.2) {
+        return {
+          caseType: "incomplete_details",
+          label: "情况①：简历不完整 · 细节未展开",
+          hasMentoringSample: hasMentoringSample,
+          substantiveCount: substantiveCount,
+          avgBullets: avgBullets,
+          shortProjectsCount: shortProjectsCount,
+          missingModules: missingModules
+        };
+      }
+
+      return {
+        caseType: "none",
+        hasMentoringSample: hasMentoringSample,
+        substantiveCount: substantiveCount,
+        avgBullets: avgBullets,
+        shortProjectsCount: shortProjectsCount,
+        missingModules: missingModules
+      };
+    }
+
+    function estimateCandidateA4Usage(cand, modeOverride) {
       cand = cand || getCurrentCandidate();
+      var useOrig = modeOverride === "original";
       var cfg = getCandidateDensityConfig(cand);
-      var maxLines = cfg.maxLines;
-      var totalLines = 4;
-      totalLines += 3;
-      var projects = cand.projects || [];
+      var densityKey = (cand && cand.a4Density) || "standard";
+      var p = (cand && cand.profile) || {};
+
+      var projects = (cand.projects || []).filter(function(pr) {
+        return useOrig ? !pr.isMentoringSample : true;
+      });
+
+      var estPx = cfg.padPx + cfg.headPx;
+      var totalLines = 5;
       var totalBullets = 0;
       var over2LineBullets = 0;
 
+      // 教育背景高度
+      var eduLines = 1;
+      var eduDetailBullets = useOrig ? [] : parseMultilineBullets(p.eduDetail);
+      estPx += cfg.secChromePx + cfg.linePx;
+      eduDetailBullets.forEach(function(eb) {
+        var einfo = measureBulletLineInfo(eb, cand);
+        eduLines += einfo.lines;
+        estPx += einfo.lines * cfg.linePx + cfg.bulletGapPx + 4;
+      });
+      totalLines += 1 + eduLines;
+
+      // 项目与实习经历高度
       if (projects.length > 0) {
+        estPx += cfg.secChromePx;
         totalLines += 2;
         projects.forEach(function(pr) {
-          totalLines += 2;
-          var bullets = pr.revisedBullets || [];
+          estPx += cfg.projChromePx;
+          totalLines += 1;
+          var bullets = useOrig ? getProjectOriginalBullets(pr) : (pr.revisedBullets || []);
           bullets.forEach(function(b) {
             totalBullets += 1;
             var info = measureBulletLineInfo(b, cand);
             totalLines += info.lines;
-            if (info.isOver) over2LineBullets += 1;
+            estPx += info.lines * cfg.linePx + cfg.bulletGapPx;
+            if (!useOrig && info.isOver) over2LineBullets += 1;
           });
         });
+      } else {
+        estPx += cfg.secChromePx + cfg.linePx * 1.5;
       }
 
-      var pubLines = parseMultilineBullets(cand.profile.publicationsText);
+      // 论文与专利（原稿对比基线若为预置饱满简历则对比未补齐前或保留已有）
+      var pubLines = parseMultilineBullets(p.publicationsText);
       if (pubLines.length > 0) {
+        estPx += cfg.secChromePx;
         totalLines += 2;
         pubLines.forEach(function(l) {
-          totalLines += measureBulletLineInfo(l, cand).lines;
+          var lns = measureBulletLineInfo(l, cand).lines;
+          totalLines += lns;
+          estPx += lns * cfg.linePx + cfg.bulletGapPx;
         });
       }
 
-      var honorLines = parseMultilineBullets(cand.profile.honorsText);
+      // 竞赛获奖与开源
+      var honorLines = parseMultilineBullets(p.honorsText);
       if (honorLines.length > 0) {
+        estPx += cfg.secChromePx;
         totalLines += 2;
         honorLines.forEach(function(l) {
-          totalLines += measureBulletLineInfo(l, cand).lines;
+          var lns = measureBulletLineInfo(l, cand).lines;
+          totalLines += lns;
+          estPx += lns * cfg.linePx + cfg.bulletGapPx;
         });
       }
 
-      var skillsInfo = measureBulletLineInfo(cand.profile.skillsLine || "", cand);
-      totalLines += 2 + Math.max(1, skillsInfo.lines);
+      // 专业技能（支持多行分层结构）
+      var skillBullets = parseMultilineBullets(p.skillsLine);
+      estPx += (cfg.secChromePx - 10);
+      totalLines += 2;
+      if (skillBullets.length > 0) {
+        skillBullets.forEach(function(sb) {
+          var slns = measureBulletLineInfo(sb, cand).lines;
+          totalLines += slns;
+          estPx += slns * cfg.linePx + cfg.bulletGapPx;
+        });
+      } else {
+        totalLines += 1;
+        estPx += cfg.linePx;
+      }
 
-      var pct = Math.round((totalLines / maxLines) * 100);
-      var isOver = totalLines > maxLines || Boolean(state.physicalA4Overflow);
-      var isTooShort = totalLines < Math.round(maxLines * 0.55);
+      var cacheKey = (cand.id || "cand") + "__" + densityKey + "__" + (useOrig ? "orig" : "cur");
+      var domMeasuredPx = state.measuredA4HeightMap[cacheKey];
+      var finalHeightPx = (typeof domMeasuredPx === "number" && domMeasuredPx > 180) ? domMeasuredPx : Math.round(estPx);
+
+      var pct = Math.max(18, Math.round((finalHeightPx / A4_REAL_HEIGHT) * 100));
+      var isOver = finalHeightPx > (A4_REAL_HEIGHT + 6) || (!useOrig && state.a4ViewMode !== "original" && Boolean(state.physicalA4Overflow));
+      var underfill = classifyUnderfillCase(cand, pct, isOver, projects);
+      var isTooShort = underfill.caseType !== "none";
+
       return {
         totalLines: totalLines,
-        maxLines: maxLines,
+        maxLines: cfg.maxLines,
+        estimatedPx: Math.round(estPx),
+        physicalPx: finalHeightPx,
         densityLabel: cfg.label,
         pct: pct,
         totalProjects: projects.length,
         totalBullets: totalBullets,
         over2LineBullets: over2LineBullets,
         isOver: isOver,
-        isTooShort: isTooShort
+        isTooShort: isTooShort,
+        underfill: underfill
+      };
+    }
+
+    /* 计算「原稿 → 当前修改稿」的整页实时效果变化（供右侧白纸顶部实时反馈条展示） */
+    function computeLiveEffectComparison(cand) {
+      cand = cand || getCurrentCandidate();
+      var origA4 = estimateCandidateA4Usage(cand, "original");
+      var curA4 = estimateCandidateA4Usage(cand, "current");
+      var numRe = /(\+|-)?\d+(\.\d+)?\s*(%|ms|毫秒|倍|x|X|GB|MB|QPS|万|亿|维|s\b)/;
+      var costRe = /(耗时|延迟|P95|P99|TTFT|TPOT|显存|内存|MFU|利用率|吞吐|带宽|预算)/i;
+
+      var origQuant = 0, curQuant = 0;
+      var origCostProjs = 0, curCostProjs = 0;
+      var modifiedBulletsCount = 0;
+
+      (cand.projects || []).forEach(function(pr) {
+        var oList = pr.isMentoringSample ? [] : getProjectOriginalBullets(pr);
+        var cList = pr.revisedBullets || [];
+        oList.forEach(function(b) { if (numRe.test(b)) origQuant++; });
+        cList.forEach(function(b) {
+          if (numRe.test(b)) curQuant++;
+          if (!pr.originalText || pr.originalText.indexOf(b.replace(/^[^：:]{2,12}[：:]/, "").trim()) === -1) {
+            modifiedBulletsCount++;
+          }
+        });
+        if (oList.length > 0 && costRe.test(oList.join(" "))) origCostProjs++;
+        if (cList.length > 0 && costRe.test(cList.join(" "))) curCostProjs++;
+      });
+
+      // 计算原稿态下的 JD 关键词命中率对比当前命中率
+      var origClone = cloneDeep(cand);
+      origClone.projects = (origClone.projects || []).filter(function(pr) { return !pr.isMentoringSample; }).map(function(pr) {
+        pr.revisedBullets = getProjectOriginalBullets(pr);
+        pr.topicKeys = [];
+        return pr;
+      });
+      var origJd = computeJdMatchForCandidate(origClone);
+      var curJd = computeJdMatchForCandidate(cand);
+
+      return {
+        origPct: origA4.pct,
+        curPct: curA4.pct,
+        pctDelta: curA4.pct - origA4.pct,
+        origQuant: origQuant,
+        curQuant: curQuant,
+        origCostProjs: origCostProjs,
+        curCostProjs: curCostProjs,
+        totalProjs: (cand.projects || []).length,
+        origJdPct: origJd.pct,
+        curJdPct: curJd.pct,
+        modifiedBulletsCount: modifiedBulletsCount,
+        isOver: curA4.isOver,
+        underfill: curA4.underfill
       };
     }
 
@@ -3175,40 +3660,48 @@
       cand = cand || getCurrentCandidate();
       var a4 = estimateCandidateA4Usage(cand);
       var projects = cand.projects || [];
+      var uf = a4.underfill || { caseType: "none" };
 
       var pageCheck;
       if (projects.length === 0) {
         pageCheck = {
-          status: "warn",
-          badge: "待导入项目",
-          shortPill: "待导入简历",
-          detail: "当前尚未拆分项目经历，可切到「导入与个人信息」上传或粘贴整份简历。"
+          status: "danger",
+          badge: "情况② 缺少项目",
+          shortPill: "篇幅 " + a4.pct + "% · 缺项目",
+          detail: "当前暂无项目经历。可切到「导入与个人信息」粘贴已有简历；若尚未积累实战项目，建议参与跃维「2v1 陪跑」从零落地 1~2 段硬核算法项目。"
         };
       } else if (a4.isOver) {
         pageCheck = {
           status: "danger",
-          badge: "超出一页风险",
-          shortPill: "篇幅 " + a4.totalLines + "/" + a4.maxLines + " 行 ⚠️",
-          detail: "当前「" + a4.densityLabel + "」密度下预计约 " + a4.totalLines + " 行（容量 " + a4.maxLines + " 行，" + a4.pct + "%）。可切换右侧白纸顶栏「紧凑」密度一键压回一页，或精简超过 2 行的长句。"
+          badge: "超出一页风险 (" + a4.pct + "%)",
+          shortPill: "篇幅 " + a4.pct + "% · 超页 ⚠️",
+          detail: "当前「" + a4.densityLabel + "」密度下物理高度占 A4 约 " + a4.pct + "%（已越过 297mm 底线）。可点右侧白纸顶栏「紧凑」密度一键压回一页，或精简超过 2 行的长句。"
         };
-      } else if (a4.isTooShort) {
+      } else if (uf.caseType === "lack_projects") {
+        pageCheck = {
+          status: "danger",
+          badge: "情况② 缺少核心项目 (" + a4.pct + "%)",
+          shortPill: "仅 " + a4.pct + "% · 缺项目支撑",
+          detail: "当前仅 " + projects.length + " 段项目，只占 A4 一页纸约 " + a4.pct + "%（留白近半）。算法岗通常需 2~3 段扎实项目支撑，硬凑字数二面极易穿帮，建议通过跃维「2v1 陪跑」扩充工业级实战项目。"
+        };
+      } else if (uf.caseType === "incomplete_details") {
         pageCheck = {
           status: "warn",
-          badge: "偏短留白多",
-          shortPill: "篇幅 " + a4.pct + "%（偏短）",
-          detail: "预计约 " + a4.totalLines + " 行（占单页约 " + a4.pct + "%），留白偏多，可切为「舒展」密度或补充对照实验、论文与获奖细节。"
+          badge: "情况① 简历不完整 (" + a4.pct + "%)",
+          shortPill: "篇幅 " + a4.pct + "% · 细节待展开",
+          detail: "已有 " + projects.length + " 段项目骨架，但仅占 A4 纸约 " + a4.pct + "%（平均每段 " + uf.avgBullets.toFixed(1) + " 条句子）。建议按“基线痛点→核心方案→工程折中→消融与线上指标”拓展细节并补齐技能/获奖栏。"
         };
       } else {
         pageCheck = {
           status: "ok",
-          badge: "严格一页 (" + a4.pct + "%)",
-          shortPill: "篇幅 " + a4.totalLines + "/" + a4.maxLines + " 行 ✓",
-          detail: "「" + a4.densityLabel + "」密度下预计占真实 A4 纸约 " + a4.pct + "%（约 " + a4.totalLines + " / " + a4.maxLines + " 行），严格控制在一页内。"
+          badge: "饱满一页 (" + a4.pct + "%)",
+          shortPill: "一页饱满 " + a4.pct + "% ✓",
+          detail: "「" + a4.densityLabel + "」密度下真实物理版面占比约 " + a4.pct + "%（共 " + projects.length + " 段项目 · " + a4.totalBullets + " 条要点），层次饱满且严格控制在一页内。"
         };
       }
 
-      var numRe = /(\+|-)?\d+(\.\d+)?\s*(%|ms|毫秒|倍|x|X|GB|MB|QPS|万|亿|维)/;
-      var premiseRe = /(离线|线上|在线|测试集|评估集|压测|并发|A\/B|AB实验|回放|同参数|基线|对照|切分|预算|分桶)/;
+      var numRe = /(\+|-)?\d+(\.\d+)?\s*(%|ms|毫秒|倍|x|X|GB|MB|QPS|万|亿|维|s\b)/;
+      var premiseRe = /(离线|线上|在线|测试集|评估集|压测|并发|A\/B|AB实验|回放|同参数|基线|对照|切分|预算|分桶|消融)/;
       var metricBullets = 0;
       var premiseBullets = 0;
       var perProjSummary = [];
@@ -3236,8 +3729,8 @@
         quantCheck = {
           status: "warn",
           badge: "建议补评估前提",
-          shortPill: "建议补前提",
-          detail: perProjSummary.join("；") + "。建议每段均附上测试集规模或并发压测前提。"
+          shortPill: "建议补量化前提",
+          detail: perProjSummary.join("；") + "。建议每段均附上测试集规模、单变量消融或并发压测前提。"
         };
       }
 
@@ -3391,22 +3884,32 @@
       var isDark = document.documentElement.getAttribute("data-color-mode") === "dark";
       var isApiLive = state.apiEngine.mode === "api" && Boolean(state.apiEngine.apiKey);
 
-      var demoOrder = ["rec_rankmixer", "rec_recall", "llm_mla", "agent_cache"];
+      var fullDemoIds = ["rec_rankmixer", "rec_recall", "llm_mla", "agent_cache"];
+      var thinDemoIds = ["thin_incomplete", "thin_lack_proj"];
       Object.keys(state.candidates).forEach(function(k) {
-        if (k !== "custom" && demoOrder.indexOf(k) === -1) demoOrder.push(k);
+        if (k !== "custom" && fullDemoIds.indexOf(k) === -1 && thinDemoIds.indexOf(k) === -1) {
+          fullDemoIds.push(k);
+        }
       });
 
-      var demoItemsHtml = demoOrder.filter(function(cid) { return Boolean(state.candidates[cid]); }).map(function(cid) {
-        var c = state.candidates[cid];
-        var isAct = cid === state.currentCandidateId;
-        var label = (c.profile && c.profile.name ? c.profile.name : cid) + " · " + (c.tabLabel.split("·")[0].trim() === c.profile.name ? (c.tabLabel.split("·")[1] || "").trim() : c.tabLabel.split("·")[0].trim());
-        return (
-          '<button type="button" class="wb-menu-item' + (isAct ? ' active' : '') + '" onclick="selectCandidateFromMenu(\'' + escapeHtml(cid) + '\')">' +
-            '<span>' + escapeHtml(label) + '</span>' +
-            (isAct ? '<span>✓</span>' : '') +
-          '</button>'
-        );
-      }).join("");
+      function buildMenuRows(ids) {
+        return ids.filter(function(cid) { return Boolean(state.candidates[cid]); }).map(function(cid) {
+          var c = state.candidates[cid];
+          var isAct = cid === state.currentCandidateId;
+          var parts = (c.tabLabel || "").split("·");
+          var tagPart = (parts[0] || "").trim() === c.profile.name ? (parts[1] || "").trim() : (parts[0] || "").trim();
+          var label = (c.profile && c.profile.name ? c.profile.name : cid) + (tagPart ? (" · " + tagPart) : "");
+          return (
+            '<button type="button" class="wb-menu-item' + (isAct ? ' active' : '') + '" onclick="selectCandidateFromMenu(\'' + escapeHtml(cid) + '\')">' +
+              '<span>' + escapeHtml(label) + '</span>' +
+              (isAct ? '<span>✓</span>' : '') +
+            '</button>'
+          );
+        }).join("");
+      }
+
+      var fullDemoItemsHtml = buildMenuRows(fullDemoIds);
+      var thinDemoItemsHtml = buildMenuRows(thinDemoIds);
 
       var isCustom = state.currentCandidateId === "custom";
       var triggerLabel = isCustom ? "我的简历" : "示例数据";
@@ -3438,8 +3941,13 @@
                 (isCustom ? '<span>✓</span>' : '') +
               '</button>' +
               '<div class="wb-menu-sep"></div>' +
-              '<div class="wb-menu-label">切换演示候选人档案</div>' +
-              demoItemsHtml +
+              '<div class="wb-menu-label">饱满一页标杆简历（4 套）</div>' +
+              fullDemoItemsHtml +
+              (thinDemoItemsHtml
+                ? '<div class="wb-menu-sep"></div>' +
+                  '<div class="wb-menu-label">半页单薄简历诊断演示（2 类）</div>' +
+                  thinDemoItemsHtml
+                : '') +
               '<div class="wb-menu-sep"></div>' +
               '<button type="button" class="wb-menu-item" onclick="resetCurrentCandidate();closeDemoDropdown();">' +
                 '<span>↺ 重置当前档案默认内容</span>' +
@@ -3585,6 +4093,8 @@
           fallbackOpen.map(function(j) { return renderJobFlushRowHtml(j, true); }).join("");
       }
 
+      var a4Today = estimateCandidateA4Usage(cand, "current");
+      var ufToday = (a4Today && a4Today.underfill) || { caseType: "none" };
       var todoRows = [];
       if (sum.totalProjects === 0) {
         todoRows.push(
@@ -3594,6 +4104,35 @@
               '<div style="font-size:12.6px;color:var(--muted);">自动拆分为项目卡片，同步执行四项结构体检与 A4 一页纸排版。</div>' +
             '</div>' +
             '<button type="button" class="btn btn-primary btn-sm" onclick="openResumeAtSubTab(\'import\')">去导入简历 →</button>' +
+          '</div>'
+        );
+      } else if (ufToday.caseType === "lack_projects") {
+        todoRows.push(
+          '<div class="flush-row">' +
+            '<div style="flex:1;min-width:200px;">' +
+              '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:750;font-size:13.8px;color:var(--ink);">' +
+                '<span class="wb-badge urgent">半页诊断 · 情况② 缺少项目</span>' +
+                '<span>当前仅 ' + sum.totalProjects + ' 段项目（仅占一页纸 ' + a4Today.pct + '%），建议补充工业级核心项目</span>' +
+              '</div>' +
+              '<div style="font-size:12.5px;color:var(--muted);margin-top:2px;">参与跃维 2v1 导师陪跑，由双导师带教跑通消融实验与压测账本，增加并丰富 1~2 段硬核项目。</div>' +
+            '</div>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+              '<button type="button" class="btn btn-primary btn-sm" onclick="openMentoring2v1Modal()">🚀 了解 2v1 陪跑 →</button>' +
+              '<button type="button" class="btn btn-outline btn-sm" onclick="switchView(\'resume\')">去简历精修看纸 →</button>' +
+            '</div>' +
+          '</div>'
+        );
+      } else if (ufToday.caseType === "incomplete_details") {
+        todoRows.push(
+          '<div class="flush-row">' +
+            '<div style="flex:1;min-width:200px;">' +
+              '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:750;font-size:13.8px;color:var(--ink);">' +
+                '<span class="wb-badge gold">半页诊断 · 情况① 简历不完整</span>' +
+                '<span>已有 ' + sum.totalProjects + ' 段项目但细节未展开（当前仅占一页纸 ' + a4Today.pct + '%）</span>' +
+              '</div>' +
+              '<div style="font-size:12.5px;color:var(--muted);margin-top:2px;">按“基线痛点 → 核心架构 → 工程边界 → 消融指标”四要素拓展细节并实时观察一页纸饱满度。</div>' +
+            '</div>' +
+            '<button type="button" class="btn btn-primary btn-sm" onclick="openResumeAtSubTab(\'projects\')">去一键拓展细节 →</button>' +
           '</div>'
         );
       }
@@ -3723,18 +4262,83 @@
     /* -------------------------------------------------------------------------
        6. 真实 794px A4 纸张 HTML 构建与 CSS 等比缩放引擎
        ------------------------------------------------------------------------- */
-    function formatBulletWithBoldPrefix(bulletText) {
-      var clean = String(bulletText || "").trim().replace(/^\d+[\.\、]\s*/, "");
-      var colonMatch = /^([^：:]{2,14}[：:])(.*)$/.exec(clean);
-      if (colonMatch) {
-        return '<strong>' + escapeHtml(colonMatch[1]) + '</strong>' + escapeHtml(colonMatch[2]);
-      }
-      return escapeHtml(clean);
+    function highlightQuantMetricsHtml(escapedStr) {
+      return escapedStr.replace(
+        /((?:\+|-)?\d+(?:\.\d+)?\s*(?:%|ms|毫秒|倍|GB|MB|KB|QPS|万|亿|维|s\b)|p&lt;0\.\d+|Top-?\s*\d+%?|MFU|PCOC|GAUC|P95|P99|TTFT|TPOT)/g,
+        '<span class="a4-hl-metric">$1</span>'
+      );
     }
 
-    function buildA4ResumeInnerHtml(cand, a4Usage) {
+    function formatBulletWithBoldPrefix(bulletText, enableMetricHighlight) {
+      var clean = String(bulletText || "").trim().replace(/^\d+[\.\、]\s*/, "");
+      var colonMatch = /^([^：:]{2,15}[：:])(.*)$/.exec(clean);
+      if (colonMatch) {
+        var bodyEsc = escapeHtml(colonMatch[2]);
+        if (enableMetricHighlight) bodyEsc = highlightQuantMetricsHtml(bodyEsc);
+        return '<strong>' + escapeHtml(colonMatch[1]) + '</strong>' + bodyEsc;
+      }
+      var plainEsc = escapeHtml(clean);
+      return enableMetricHighlight ? highlightQuantMetricsHtml(plainEsc) : plainEsc;
+    }
+
+    function isLiveFocusActive(type, projId, bulletIdx) {
+      var lf = state.liveFocusTarget;
+      if (!lf || !lf.ts || (Date.now() - lf.ts > 9000)) return false;
+      if (lf.type !== type) return false;
+      if (projId && lf.projId !== projId) return false;
+      if (typeof bulletIdx === "number" && lf.bulletIdx !== bulletIdx) return false;
+      return true;
+    }
+
+    function buildA4UnderfillPaperGuideHtml(cand, a4Usage) {
+      var uf = (a4Usage && a4Usage.underfill) || { caseType: "none" };
+      if (uf.caseType === "none" || a4Usage.isOver) return "";
+      var blankPct = Math.max(15, 100 - a4Usage.pct);
+
+      if (uf.caseType === "lack_projects") {
+        return (
+          '<div class="a4-underfill-guide case-lack">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+              '<strong style="font-size:13.2px;color:#7c4d05;">📐 版面诊断：当前正文仅占一页纸 ' + a4Usage.pct + '%（下半页留白 ' + blankPct + '% · 情况② 缺少核心项目）</strong>' +
+              '<span style="font-size:11.2px;color:#8c6a2b;">仅屏幕辅助提示 · 导出 PDF 自动隐藏</span>' +
+            '</div>' +
+            '<div style="font-size:12.4px;line-height:1.58;color:#383226;">' +
+              '当前简历仅 <strong>' + a4Usage.totalProjects + '</strong> 段项目经历，难以撑起搜广推 / 大模型算法岗一页纸技术深度。切忌靠空洞形容词硬凑篇幅——参与<strong>跃维「2v1 导师陪跑」</strong>，由一线算法导师 + 求职规划导师手把手带你从零跑通并沉淀 <strong>1~2 段含消融实验、压测数据与完整代码的硬核项目</strong>，真正填满下半页。' +
+            '</div>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px;">' +
+              '<button type="button" class="a4-uf-btn" onclick="openMentoring2v1Modal()">🚀 了解跃维 2v1 陪跑（增加/丰富项目） →</button>' +
+              '<button type="button" class="a4-uf-btn secondary" onclick="applyMentoringBlueprintToPaper()">👀 实时预览补齐陪跑项目后的整页效果</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      return (
+        '<div class="a4-underfill-guide">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+            '<strong style="font-size:13.2px;color:#6e4b0c;">📐 版面诊断：当前正文仅占一页纸 ' + a4Usage.pct + '%（留白 ' + blankPct + '% · 情况① 简历不完整 / 细节未展开）</strong>' +
+            '<span style="font-size:11.2px;color:#8c6a2b;">仅屏幕辅助提示 · 导出 PDF 自动隐藏</span>' +
+          '</div>' +
+          '<div style="font-size:12.4px;line-height:1.58;color:#383226;">' +
+            '你已有 <strong>' + a4Usage.totalProjects + '</strong> 段项目骨架，但单段描述过于简略（平均仅 ' + uf.avgBullets.toFixed(1) + ' 条句子），缺少<strong>基线痛点、核心结构细节、线上延迟/显存边界与单变量消融数据</strong>' +
+            (uf.missingModules && uf.missingModules.length > 0 ? ('，且尚未补充' + escapeHtml(uf.missingModules.join("、"))) : '') + '。' +
+          '</div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px;">' +
+            '<button type="button" class="a4-uf-btn" onclick="expandThinProjectsWithFourElements()">✨ 按四要素一键拓展项目细节（实时看整页填满）</button>' +
+            '<button type="button" class="a4-uf-btn secondary" onclick="quickCompleteSupportingModules()">+ 补全课程 / 获奖与分层技能栏</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    function buildA4ResumeInnerHtml(cand, a4Usage, viewModeOverride) {
       cand = cand || getCurrentCandidate();
-      a4Usage = a4Usage || estimateCandidateA4Usage(cand);
+      var mode = viewModeOverride || state.a4ViewMode || "highlight";
+      var isOrigMode = mode === "original";
+      var isHlMode = mode === "highlight";
+      var isPrintClean = mode === "print_clean";
+
+      a4Usage = a4Usage || estimateCandidateA4Usage(cand, isOrigMode ? "original" : "current");
       var density = cand.a4Density || "standard";
       var p = cand.profile || {};
       var schoolRaw = p.school || "";
@@ -3746,12 +4350,36 @@
         schoolRight = timeMatch[2].replace(/^[（(]|[）)]$/g, "");
       }
 
-      var projectsHtml = (cand.projects || []).map(function(pr) {
-        var bulletsHtml = (pr.revisedBullets || []).filter(Boolean).map(function(b) {
-          return '<li>' + formatBulletWithBoldPrefix(b) + '</li>';
+      var eduDetailLines = isOrigMode ? [] : parseMultilineBullets(p.eduDetail);
+      var eduDetailHtml = eduDetailLines.length > 0
+        ? '<ul class="a4-p-bullets">' +
+            eduDetailLines.map(function(line) {
+              return '<li class="' + (isHlMode && isLiveFocusActive("profile", "eduDetail") ? "a4-live-spot" : "") + '">' + formatBulletWithBoldPrefix(line, isHlMode) + '</li>';
+            }).join("") +
+          '</ul>'
+        : '';
+
+      var activeProjects = (cand.projects || []).filter(function(pr) {
+        return isOrigMode ? !pr.isMentoringSample : true;
+      });
+
+      var projectsHtml = activeProjects.map(function(pr) {
+        var bulletsToRender = isOrigMode ? getProjectOriginalBullets(pr) : (pr.revisedBullets || []).filter(Boolean);
+        var origClean = String(pr.originalText || "");
+        var projSpot = !isPrintClean && isLiveFocusActive("project", pr.id);
+
+        var bulletsHtml = bulletsToRender.map(function(b, bIdx) {
+          var bulletSpot = !isPrintClean && isLiveFocusActive("bullet", pr.id, bIdx);
+          var isDiffFromOrig = isHlMode && (pr.isMentoringSample || !origClean || origClean.indexOf(b.replace(/^[^：:]{2,14}[：:]/, "").trim()) === -1);
+          var liCls = [];
+          if (bulletSpot) liCls.push("a4-live-spot");
+          else if (isDiffFromOrig) liCls.push("a4-hl-bullet");
+          return '<li' + (liCls.length ? (' class="' + liCls.join(" ") + '"') : '') + '>' + formatBulletWithBoldPrefix(b, isHlMode) + '</li>';
         }).join("");
+
+        var clickAttr = isPrintClean ? '' : (' onclick="focusProjectFromPaper(\'' + escapeHtml(pr.id) + '\')" title="点击定位至左侧对应项目编辑卡"');
         return (
-          '<div class="a4-p-proj-block">' +
+          '<div class="a4-p-proj-block' + (!isPrintClean ? ' a4-clickable-sec' : '') + (projSpot ? ' a4-live-spot' : '') + '"' + clickAttr + '>' +
             '<div class="a4-p-row">' +
               '<span>' + escapeHtml(pr.title) + '</span>' +
               '<span class="a4-p-time">' + escapeHtml(pr.orgAndTime) + '</span>' +
@@ -3762,65 +4390,102 @@
       }).join("");
 
       var pubLines = parseMultilineBullets(p.publicationsText);
+      var pubSpot = !isPrintClean && isLiveFocusActive("profile", "publicationsText");
       var publicationsSecHtml = pubLines.length > 0
-        ? '<div class="a4-p-sec">' +
+        ? '<div class="a4-p-sec' + (pubSpot ? ' a4-live-spot' : '') + '">' +
             '<div class="a4-p-sec-title">论文与专利</div>' +
             '<ul class="a4-p-bullets">' +
-              pubLines.map(function(line) { return '<li>' + formatBulletWithBoldPrefix(line) + '</li>'; }).join("") +
+              pubLines.map(function(line) { return '<li>' + formatBulletWithBoldPrefix(line, isHlMode) + '</li>'; }).join("") +
             '</ul>' +
           '</div>'
         : '';
 
       var honorLines = parseMultilineBullets(p.honorsText);
+      var honSpot = !isPrintClean && isLiveFocusActive("profile", "honorsText");
       var honorsSecHtml = honorLines.length > 0
-        ? '<div class="a4-p-sec">' +
+        ? '<div class="a4-p-sec' + (honSpot ? ' a4-live-spot' : '') + '">' +
             '<div class="a4-p-sec-title">竞赛获奖与开源</div>' +
             '<ul class="a4-p-bullets">' +
-              honorLines.map(function(line) { return '<li>' + formatBulletWithBoldPrefix(line) + '</li>'; }).join("") +
+              honorLines.map(function(line) { return '<li>' + formatBulletWithBoldPrefix(line, isHlMode) + '</li>'; }).join("") +
             '</ul>' +
           '</div>'
         : '';
 
+      var skillBullets = parseMultilineBullets(p.skillsLine);
+      var skillSpot = !isPrintClean && isLiveFocusActive("profile", "skillsLine");
+      var skillsListHtml = skillBullets.length > 0
+        ? skillBullets.map(function(sb) { return '<li>' + formatBulletWithBoldPrefix(sb, isHlMode) + '</li>'; }).join("")
+        : '<li>' + escapeHtml("请补充编程语言、深度学习框架与方向核心技术栈") + '</li>';
+
+      var headSpot = !isPrintClean && isLiveFocusActive("profile", "head");
+      var showUnderfillOnPaper = !isPrintClean && mode !== "clean";
+
       return (
         '<div class="a4-paper-sheet density-' + escapeHtml(density) + '">' +
-          '<div class="a4-p-head">' +
-            '<div>' +
-              '<div class="a4-p-name">' + escapeHtml(p.name || "候选人姓名") + '</div>' +
-              '<div class="a4-p-target">求职意向：' + escapeHtml(p.targetTitle || "算法工程师") + '</div>' +
+          (!isPrintClean && isOrigMode
+            ? '<div class="a4-orig-watermark">原稿直排对照 · 占一页纸 ' + a4Usage.pct + '%</div>'
+            : '') +
+          '<div class="a4-resume-content-flow">' +
+            '<div class="a4-p-head' + (headSpot ? ' a4-live-spot' : '') + '">' +
+              '<div>' +
+                '<div class="a4-p-name">' + escapeHtml(p.name || "候选人姓名") + '</div>' +
+                '<div class="a4-p-target">求职意向：' + escapeHtml(p.targetTitle || "算法工程师") + '</div>' +
+              '</div>' +
+              '<div class="a4-p-contact">' +
+                escapeHtml(p.phone || "") + (p.phone && p.email ? "  |  " : "") + escapeHtml(p.email || "") +
+              '</div>' +
             '</div>' +
-            '<div class="a4-p-contact">' +
-              escapeHtml(p.phone || "") + (p.phone && p.email ? "  |  " : "") + escapeHtml(p.email || "") +
+
+            '<div class="a4-p-sec">' +
+              '<div class="a4-p-sec-title">教育背景</div>' +
+              '<div class="a4-p-row">' +
+                '<span>' + escapeHtml(schoolLeft || "请填写学校与专业") + '</span>' +
+                '<span class="a4-p-time">' + escapeHtml(schoolRight) + '</span>' +
+              '</div>' +
+              eduDetailHtml +
+            '</div>' +
+
+            '<div class="a4-p-sec">' +
+              '<div class="a4-p-sec-title">项目与实习经历</div>' +
+              (projectsHtml || '<div style="color:#6e727c;font-size:12.5px;padding:8px 0;">（暂无项目条目，可在左侧新增或粘贴整份简历自动拆分）</div>') +
+            '</div>' +
+
+            publicationsSecHtml +
+            honorsSecHtml +
+
+            '<div class="a4-p-sec' + (skillSpot ? ' a4-live-spot' : '') + '">' +
+              '<div class="a4-p-sec-title">专业技能</div>' +
+              '<ul class="a4-p-bullets">' +
+                skillsListHtml +
+              '</ul>' +
             '</div>' +
           '</div>' +
 
-          '<div class="a4-p-sec">' +
-            '<div class="a4-p-sec-title">教育背景</div>' +
-            '<div class="a4-p-row">' +
-              '<span>' + escapeHtml(schoolLeft || "请填写学校与专业") + '</span>' +
-              '<span class="a4-p-time">' + escapeHtml(schoolRight) + '</span>' +
-            '</div>' +
-          '</div>' +
+          (showUnderfillOnPaper ? buildA4UnderfillPaperGuideHtml(cand, a4Usage) : '') +
 
-          '<div class="a4-p-sec">' +
-            '<div class="a4-p-sec-title">项目与实习经历</div>' +
-            (projectsHtml || '<div style="color:#6e727c;font-size:12.5px;padding:8px 0;">（暂无项目条目，可在左侧新增或粘贴整份简历自动拆分）</div>') +
-          '</div>' +
-
-          publicationsSecHtml +
-          honorsSecHtml +
-
-          '<div class="a4-p-sec">' +
-            '<div class="a4-p-sec-title">专业技能</div>' +
-            '<ul class="a4-p-bullets">' +
-              '<li>' + escapeHtml(p.skillsLine || "请补充编程语言、深度学习框架与方向核心技术栈") + '</li>' +
-            '</ul>' +
-          '</div>' +
-
-          (a4Usage.isOver
+          (!isPrintClean && a4Usage.isOver
             ? '<div class="a4-page-cutline">▲ A4 单页底线（297mm）· 当前内容已超出单页安全区，可切换上方「紧凑」密度或精简长句 ▲</div>'
             : '') +
         '</div>'
       );
+    }
+
+    /* 从真实 794px A4 纸 DOM 反向读取精确物理高度（像素级反映每一次改动对整页版面的影响） */
+    function capturePhysicalHeightFromMount(mountEl, cand, isOrigMode) {
+      if (!mountEl || !cand) return false;
+      var sheet = mountEl.querySelector(".a4-paper-sheet");
+      var flow = mountEl.querySelector(".a4-resume-content-flow");
+      if (!sheet || !flow || flow.offsetHeight < 80) return false;
+      var cfg = getCandidateDensityConfig(cand);
+      var measuredPx = Math.round(flow.offsetHeight + cfg.padPx);
+      var densityKey = cand.a4Density || "standard";
+      var cacheKey = (cand.id || "cand") + "__" + densityKey + "__" + (isOrigMode ? "orig" : "cur");
+      var prev = state.measuredA4HeightMap[cacheKey];
+      state.measuredA4HeightMap[cacheKey] = measuredPx;
+      if (!isOrigMode) {
+        state.physicalA4Overflow = measuredPx > (A4_REAL_HEIGHT + 6);
+      }
+      return prev !== measuredPx;
     }
 
     /* 核心等比缩放计算：让 794px 真实 A4 纸无缝贴合任意宽度容器，换行与打印 PDF 100% 一致 */
@@ -3834,8 +4499,13 @@
       var scale = forcedScale || Math.min(1, availW / A4_REAL_WIDTH);
 
       sheet.style.transform = "scale(" + scale.toFixed(4) + ")";
+      var flow = mountEl.querySelector(".a4-resume-content-flow");
+      var cfg = getCandidateDensityConfig(getCurrentCandidate());
+      var contentH = (flow && flow.offsetHeight > 80) ? (flow.offsetHeight + cfg.padPx) : sheet.scrollHeight;
       var naturalH = Math.max(A4_REAL_HEIGHT, sheet.scrollHeight);
-      state.physicalA4Overflow = sheet.scrollHeight > (A4_REAL_HEIGHT + 6);
+      if (state.a4ViewMode !== "original") {
+        state.physicalA4Overflow = contentH > (A4_REAL_HEIGHT + 6);
+      }
 
       holderEl.style.width = Math.round(A4_REAL_WIDTH * scale) + "px";
       holderEl.style.height = Math.ceil(naturalH * scale) + "px";
@@ -3847,6 +4517,15 @@
       var deskMount = document.getElementById("a4LivePreviewMount");
       if (deskVp && deskHolder && deskMount) {
         syncA4ScaleForViewport(deskVp, deskHolder, deskMount, null);
+      }
+
+      if (state.mobileInlinePreviewOpen) {
+        var inlVp = document.getElementById("a4MobileInlineViewport");
+        var inlHolder = document.getElementById("a4MobileInlineHolder");
+        var inlMount = document.getElementById("a4MobileInlineMount");
+        if (inlVp && inlHolder && inlMount) {
+          syncA4ScaleForViewport(inlVp, inlHolder, inlMount, null);
+        }
       }
 
       if (state.mobileA4ModalOpen) {
@@ -3861,41 +4540,138 @@
       }
     }
 
+    function buildA4EffectBarInnerHtml(cand) {
+      var eff = computeLiveEffectComparison(cand);
+      var isOrig = state.a4ViewMode === "original";
+      var origW = Math.min(100, Math.max(12, eff.origPct));
+      var curW = Math.min(100, Math.max(12, eff.curPct));
+      var curBarCls = "a4-dual-cur" + (eff.isOver ? " over" : (eff.curPct < 76 ? " warn" : ""));
+
+      var deltaSign = eff.pctDelta >= 0 ? ("+" + eff.pctDelta + "%") : (eff.pctDelta + "%");
+      var liveTag = (state.lastLiveEditLabel && state.liveFocusTarget && (Date.now() - state.liveFocusTarget.ts < 9000))
+        ? '<span style="color:var(--gold-deep);font-weight:750;">⚡ ' + escapeHtml(state.lastLiveEditLabel) + '</span>'
+        : '<span style="color:var(--muted);">点击白纸段落可反向定位编辑</span>';
+
+      var headlineHtml = isOrig
+        ? '<span>当前查看：<strong style="color:var(--warn);">原稿直排（占 A4 ' + eff.origPct + '%）</strong> → 切回高亮/定稿可达 <strong style="color:var(--ok);">' + eff.curPct + '%</strong></span>'
+        : '<span>整页改动效果：页幅 <strong>' + eff.origPct + '% → ' + eff.curPct + '%</strong>（' + deltaSign + '）</span>';
+
+      return (
+        '<div class="a4-effect-row">' +
+          headlineHtml +
+          liveTag +
+        '</div>' +
+        '<div class="a4-dual-track" title="灰底为原稿篇幅占比，彩色为当前精修后真实 A4 纸占比">' +
+          '<div class="a4-dual-orig" style="width:' + origW + '%;"></div>' +
+          '<div class="' + curBarCls + '" style="width:' + (isOrig ? origW : curW) + '%;"></div>' +
+        '</div>' +
+        '<div class="a4-effect-row" style="font-size:11.3px;">' +
+          '<span>量化句 <strong>' + eff.origQuant + ' → ' + eff.curQuant + '</strong> 条</span>' +
+          '<span>耗时/显存边界 <strong>' + eff.curCostProjs + '/' + eff.totalProjs + '</strong> 段</span>' +
+          '<span>JD 匹配 <strong>' + eff.origJdPct + '% → ' + eff.curJdPct + '%</strong></span>' +
+        '</div>'
+      );
+    }
+
+    function buildLiveHealthStripInnerHtml(cand, sum, report) {
+      var jdCls = sum.jdMatch.pct >= 75 ? "ok" : (sum.jdMatch.pct >= 45 ? "warn" : "danger");
+      var quickCompactBtn = (report.a4.isOver && cand.a4Density !== "compact")
+        ? '<button type="button" class="health-pill warn" onclick="setA4Density(\'compact\')" title="微调字号与段距一键压回一页纸">✨ 一键紧凑压回一页</button>'
+        : '';
+      return (
+        '<div class="health-pills">' +
+          '<span style="font-size:12px;font-weight:750;color:var(--muted);margin-right:2px;">实时体检：</span>' +
+          '<button type="button" class="health-pill ' + jdCls + '" onclick="switchResumeSubTab(\'checkup\')" title="点击查看 JD 匹配详情">JD 匹配 ' + sum.jdMatch.pct + '%</button>' +
+          '<button type="button" class="health-pill ' + report.pageCheck.status + '" onclick="switchResumeSubTab(\'checkup\')">' + escapeHtml(report.pageCheck.shortPill) + '</button>' +
+          quickCompactBtn +
+          '<button type="button" class="health-pill ' + report.quantCheck.status + '" onclick="switchResumeSubTab(\'checkup\')">' + escapeHtml(report.quantCheck.shortPill) + '</button>' +
+          '<button type="button" class="health-pill ' + report.causalCheck.status + '" onclick="switchResumeSubTab(\'checkup\')">' + escapeHtml(report.causalCheck.shortPill) + '</button>' +
+        '</div>' +
+        '<button type="button" class="proj-jump-link" style="font-size:12px;" onclick="switchResumeSubTab(\'checkup\')">展开体检报告 ▾</button>'
+      );
+    }
+
     function refreshA4PreviewOnly() {
       var cand = getCurrentCandidate();
-      var a4 = estimateCandidateA4Usage(cand);
-      var paperHtml = buildA4ResumeInnerHtml(cand, a4);
+      var curMode = state.a4ViewMode || "highlight";
+      var isOrigMode = curMode === "original";
+      var a4ForMode = estimateCandidateA4Usage(cand, isOrigMode ? "original" : "current");
+      var screenPaperHtml = buildA4ResumeInnerHtml(cand, a4ForMode, curMode);
 
       var liveMount = document.getElementById("a4LivePreviewMount");
-      if (liveMount) liveMount.innerHTML = paperHtml;
+      if (liveMount) {
+        liveMount.innerHTML = screenPaperHtml;
+        if (capturePhysicalHeightFromMount(liveMount, cand, isOrigMode)) {
+          a4ForMode = estimateCandidateA4Usage(cand, isOrigMode ? "original" : "current");
+          screenPaperHtml = buildA4ResumeInnerHtml(cand, a4ForMode, curMode);
+          liveMount.innerHTML = screenPaperHtml;
+        }
+      }
+
+      var inlMount = document.getElementById("a4MobileInlineMount");
+      if (inlMount && state.mobileInlinePreviewOpen) {
+        inlMount.innerHTML = screenPaperHtml;
+        if (!liveMount || !liveMount.offsetParent) {
+          capturePhysicalHeightFromMount(inlMount, cand, isOrigMode);
+        }
+      }
 
       var mobMount = document.getElementById("a4MobilePaperMount");
-      if (mobMount) mobMount.innerHTML = paperHtml;
+      if (mobMount) {
+        mobMount.innerHTML = screenPaperHtml;
+        if (state.mobileA4ModalOpen) {
+          capturePhysicalHeightFromMount(mobMount, cand, isOrigMode);
+        }
+      }
 
+      // 打印专用挂载点始终输出 100% 净版定稿（无任何高亮底色、无半页引导框）
+      var curCleanA4 = estimateCandidateA4Usage(cand, "current");
       var printMount = document.getElementById("a4DedicatedPrintMount");
-      if (printMount) printMount.innerHTML = paperHtml;
+      if (printMount) {
+        printMount.innerHTML = buildA4ResumeInnerHtml(cand, curCleanA4, "print_clean");
+      }
 
       syncAllA4Scales();
       syncMobileModalDensityUi();
-      var finalOver = a4.isOver || state.physicalA4Overflow;
+
+      var a4 = estimateCandidateA4Usage(cand, "current");
+      var finalOver = a4.isOver;
+      var isUnder = !finalOver && a4.underfill && a4.underfill.caseType !== "none";
+
+      var effBar = document.getElementById("a4EffectBarMount");
+      if (effBar) effBar.innerHTML = buildA4EffectBarInnerHtml(cand);
+      var mobEffBar = document.getElementById("a4MobileEffectBarMount");
+      if (mobEffBar) mobEffBar.innerHTML = buildA4EffectBarInnerHtml(cand);
+
+      var healthMount = document.getElementById("liveHealthStripMount");
+      if (healthMount && state.activeView === "resume" && state.resumeSubTab === "projects") {
+        var sumNow = computeWorkbenchSummary();
+        var repNow = runMillisecondResumeCheckup(cand);
+        healthMount.innerHTML = buildLiveHealthStripInnerHtml(cand, sumNow, repNow);
+      }
+
+      var statusText = finalOver
+        ? ("⚠️ 超页风险 · " + a4.pct + "%")
+        : (isUnder
+            ? ((a4.underfill.caseType === "lack_projects" ? "缺项目 · " : "细节待展 · ") + a4.pct + "%")
+            : ("一页饱满 · " + a4.pct + "%"));
+      var badgeCls = finalOver ? "wb-badge urgent" : (isUnder ? "wb-badge gold" : "wb-badge ok");
 
       var badgeEl = document.getElementById("a4FitStatusBadge");
       if (badgeEl) {
-        badgeEl.className = finalOver ? "wb-badge urgent" : "wb-badge ok";
-        badgeEl.textContent = finalOver
-          ? ("⚠️ 超页风险 · " + a4.totalLines + "/" + a4.maxLines + " 行")
-          : ("严格一页 · " + a4.pct + "%");
+        badgeEl.className = badgeCls;
+        badgeEl.textContent = isOrigMode ? ("原稿对照 · " + a4ForMode.pct + "%") : statusText;
       }
 
       var fabBadge = document.getElementById("mobileA4FabBadge");
       if (fabBadge) {
-        fabBadge.textContent = finalOver ? "⚠️ 超页风险" : ("严格一页 " + a4.pct + "%");
+        fabBadge.textContent = finalOver ? "⚠️ 超页风险" : ("页幅 " + a4.pct + "%");
       }
 
       var modalBadge = document.getElementById("mobileModalFitBadge");
       if (modalBadge) {
-        modalBadge.className = finalOver ? "wb-ink-badge urgent" : "wb-ink-badge ok";
-        modalBadge.textContent = finalOver ? "超出单页安全线" : ("严格一页 · " + a4.pct + "%");
+        modalBadge.className = finalOver ? "wb-ink-badge urgent" : (isUnder ? "wb-ink-badge" : "wb-ink-badge ok");
+        modalBadge.textContent = isOrigMode ? ("原稿 · " + a4ForMode.pct + "%") : statusText;
       }
     }
 
@@ -3959,6 +4735,74 @@
       );
     }
 
+    /* 单层边框的半页/单薄简历两类成因分流诊断条（情况① 简历不完整 vs 情况② 缺少项目→2v1陪跑） */
+    function buildUnderfillDiagnosisBannerHtml(cand, a4) {
+      var uf = (a4 && a4.underfill) || { caseType: "none" };
+
+      if (uf.hasMentoringSample) {
+        return (
+          '<div class="underfill-diag-card case-2v1">' +
+            '<div class="flat-card-sec" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">' +
+              '<div style="flex:1;min-width:240px;">' +
+                '<div style="font-size:13.6px;font-weight:800;color:var(--ink);">👀 正在实时预览「加入跃维 2v1 陪跑实战项目后」的整页效果（当前页幅已达 ' + a4.pct + '%）</div>' +
+                '<div style="font-size:12.5px;color:var(--ink2);margin-top:3px;line-height:1.6;">下方标有 <code>【2v1 陪跑实战课题样板】</code> 的项目展示了双导师带教完成消融与压测后的落纸标准，切勿未做实验直接投递。</div>' +
+              '</div>' +
+              '<div style="display:flex;gap:7px;flex-wrap:wrap;">' +
+                '<button type="button" class="btn btn-primary btn-sm" onclick="openMentoring2v1Modal()">🚀 了解 2v1 陪跑方案详情</button>' +
+                '<button type="button" class="btn btn-outline btn-sm" onclick="removeMentoringSampleProjects()">↺ 撤回预览样板</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      if (uf.caseType === "lack_projects") {
+        return (
+          '<div class="underfill-diag-card case-2v1">' +
+            '<div class="flat-card-sec">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">' +
+                '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                  '<span class="wb-badge urgent">半页诊断 · 情况② 简历中缺少项目</span>' +
+                  '<strong style="font-size:14.2px;color:var(--ink);">当前仅 ' + a4.totalProjects + ' 段项目（仅占一页纸 ' + a4.pct + '%），缺少工业级核心项目支撑</strong>' +
+                '</div>' +
+              '</div>' +
+              '<div style="font-size:12.8px;color:var(--ink2);line-height:1.66;margin-bottom:10px;">' +
+                '搜广推与大模型算法岗初筛通常需要 <strong>2~3 段扎实项目</strong>撑满一页纸。仅靠 1 段课堂作业或浅层经历硬凑文字在二面极易露怯——建议参与<strong>跃维「2v1 导师陪跑」</strong>，由一线算法导师 + 求职规划导师带你亲手补齐 1~2 段含完整消融实验、延迟/显存压测账本与代码的硬核项目。' +
+              '</div>' +
+              '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
+                '<button type="button" class="btn btn-primary btn-sm" onclick="openMentoring2v1Modal()">🚀 参与跃维 2v1 陪跑（增加与丰富项目） →</button>' +
+                '<button type="button" class="btn btn-subtle btn-sm" onclick="applyMentoringBlueprintToPaper()">👀 一键在白纸实时预览补齐项目后的整页效果</button>' +
+                '<button type="button" class="btn btn-outline btn-sm" onclick="addNewProjectCard()">+ 我有其他未填经历，手动新增</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      if (uf.caseType === "incomplete_details") {
+        return (
+          '<div class="underfill-diag-card">' +
+            '<div class="flat-card-sec">' +
+              '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">' +
+                '<span class="wb-badge gold">半页诊断 · 情况① 简历不完整</span>' +
+                '<strong style="font-size:14.2px;color:var(--ink);">已有 ' + a4.totalProjects + ' 段项目骨架，但细节未展开（当前仅占一页纸 ' + a4.pct + '%）</strong>' +
+              '</div>' +
+              '<div style="font-size:12.8px;color:var(--ink2);line-height:1.66;margin-bottom:10px;">' +
+                '你的项目数量足够，但平均每段仅 <strong>' + uf.avgBullets.toFixed(1) + '</strong> 条概括句，缺少<strong>“场景规模与基线痛点 → 核心架构改造 → 线上延迟/显存折中 → 单变量消融与线上指标”</strong>四要素展开' +
+                (uf.missingModules.length > 0 ? ('，同时可补齐 ' + escapeHtml(uf.missingModules.join("、"))) : '') + '。' +
+              '</div>' +
+              '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
+                '<button type="button" class="btn btn-primary btn-sm" onclick="expandThinProjectsWithFourElements()">✨ 按四要素一键拓展各段细节（实时看整页变化）</button>' +
+                '<button type="button" class="btn btn-outline btn-sm" onclick="quickCompleteSupportingModules()">+ 一键补全课程 / 获奖与分层技能栏</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      return "";
+    }
+
     /* -------------------------------------------------------------------------
        7. 视图 ①：简历精修（体检 + 项目逐段精修一体化 + 右侧 794px 真实 A4 纸）
        ------------------------------------------------------------------------- */
@@ -3970,6 +4814,7 @@
       var report = runMillisecondResumeCheckup(cand);
       var a4 = report.a4;
       var curDensity = cand.a4Density || "standard";
+      var curMode = state.a4ViewMode || "highlight";
 
       var activeTab = state.resumeSubTab;
       if (cand.projects.length === 0 && activeTab === "projects" && !state._userForcedProjectsTab) {
@@ -4006,9 +4851,36 @@
       }
 
       var splitCls = "resume-split-layout" + (state.previewCollapsed ? " preview-collapsed" : "");
+      var isUnder = !a4.isOver && a4.underfill && a4.underfill.caseType !== "none";
       var a4BadgeHtml = a4.isOver
-        ? '<span id="a4FitStatusBadge" class="wb-badge urgent">⚠️ 超页风险 · ' + a4.totalLines + '/' + a4.maxLines + ' 行</span>'
-        : '<span id="a4FitStatusBadge" class="wb-badge ok">严格一页 · ' + a4.pct + '%</span>';
+        ? '<span id="a4FitStatusBadge" class="wb-badge urgent">⚠️ 超页风险 · ' + a4.pct + '%</span>'
+        : (isUnder
+            ? '<span id="a4FitStatusBadge" class="wb-badge gold">' + (a4.underfill.caseType === "lack_projects" ? "缺项目" : "细节待展") + ' · ' + a4.pct + '%</span>'
+            : '<span id="a4FitStatusBadge" class="wb-badge ok">一页饱满 · ' + a4.pct + '%</span>');
+
+      var viewModePillsHtml =
+        '<div class="a4-density-pills" role="group" aria-label="A4 实时改动效果对比">' +
+          '<button type="button" class="a4-density-btn' + (curMode === "original" ? " active" : "") + '" title="查看未精修前的原始草稿直排效果" onclick="setA4ViewMode(\'original\')">原稿</button>' +
+          '<button type="button" class="a4-density-btn' + (curMode === "highlight" ? " active" : "") + '" title="实时高亮改动句子与新增量化数字" onclick="setA4ViewMode(\'highlight\')">改动高亮</button>' +
+          '<button type="button" class="a4-density-btn' + (curMode === "clean" ? " active" : "") + '" title="查看与导出 PDF 100% 一致的纯净白纸定稿" onclick="setA4ViewMode(\'clean\')">净版定稿</button>' +
+        '</div>';
+
+      var mobileInlineDrawerHtml =
+        '<div id="mobileInlineA4Drawer" class="mobile-inline-a4-drawer' + (state.mobileInlinePreviewOpen ? ' open' : '') + '">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">' +
+            viewModePillsHtml +
+            '<div style="display:flex;gap:5px;align-items:center;">' +
+              '<button type="button" class="quick-chip" style="padding:3px 9px;" onclick="openMobileA4Modal()">全屏看纸</button>' +
+              '<button type="button" class="quick-chip" style="padding:3px 8px;background:var(--panel);color:var(--ink2);" onclick="toggleMobileInlinePreview()">收起 ▲</button>' +
+            '</div>' +
+          '</div>' +
+          '<div id="a4MobileEffectBarMount" class="a4-effect-bar">' + buildA4EffectBarInnerHtml(cand) + '</div>' +
+          '<div id="a4MobileInlineViewport" class="mobile-inline-a4-scroll">' +
+            '<div id="a4MobileInlineHolder" class="a4-scale-holder">' +
+              '<div id="a4MobileInlineMount"></div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
 
       el.innerHTML =
         '<div class="view-hd">' +
@@ -4019,6 +4891,7 @@
           '</div>' +
           '<div class="view-hd-actions">' +
             buildVersionSnapshotDropdownHtml(cand) +
+            '<button type="button" class="btn btn-outline btn-sm mobile-inline-preview-btn" onclick="toggleMobileInlinePreview()">' + (state.mobileInlinePreviewOpen ? "📌 收起同屏白纸" : "📌 同屏实时看纸") + '</button>' +
             (activeTab === "projects" ? '<button type="button" class="btn btn-outline btn-sm" onclick="addNewProjectCard()">+ 新增项目</button>' : '') +
             '<button type="button" class="btn btn-outline btn-sm desktop-preview-toggle-btn" onclick="toggleRightPreviewPane()">' + (state.previewCollapsed ? "展开一页纸" : "收起白纸") + '</button>' +
             '<button type="button" class="btn btn-primary btn-sm" onclick="switchView(\'interview\')">改好去 ② 考点与面试 →</button>' +
@@ -4026,6 +4899,7 @@
         '</div>' +
 
         customJobBannerHtml +
+        mobileInlineDrawerHtml +
 
         '<div class="' + splitCls + '">' +
           '<div class="resume-left-col">' +
@@ -4035,22 +4909,28 @@
           '<aside class="a4-preview-col" aria-label="真实 A4 一页纸实时预览">' +
             '<div class="a4-toolbar">' +
               '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
-                '<strong style="font-size:12.5px;color:var(--ink);">A4 一页纸</strong>' +
+                '<strong style="font-size:12.5px;color:var(--ink);">A4 实时纸面</strong>' +
                 a4BadgeHtml +
               '</div>' +
               '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">' +
-                '<div class="a4-density-pills" role="group" aria-label="A4 一页排版密度">' +
-                  '<button type="button" class="a4-density-btn' + (curDensity === "compact" ? " active" : "") + '" title="紧凑智能一页（约47行容量）" onclick="setA4Density(\'compact\')">紧凑</button>' +
-                  '<button type="button" class="a4-density-btn' + (curDensity === "standard" ? " active" : "") + '" title="标准一页密度（约40行容量）" onclick="setA4Density(\'standard\')">标准</button>' +
-                  '<button type="button" class="a4-density-btn' + (curDensity === "airy" ? " active" : "") + '" title="舒展一页密度（约34行容量）" onclick="setA4Density(\'airy\')">舒展</button>' +
-                '</div>' +
-                '<button type="button" class="btn btn-outline btn-sm" style="padding:4px 8px;font-size:11.8px;" onclick="copyFullCleanResumeText()">复制</button>' +
-                '<button type="button" class="btn btn-primary btn-sm" style="padding:4px 9px;font-size:11.8px;" onclick="exportCleanA4Pdf()">导出 PDF</button>' +
+                viewModePillsHtml +
               '</div>' +
             '</div>' +
+            '<div class="a4-toolbar" style="margin-top:-4px;">' +
+              '<div class="a4-density-pills" role="group" aria-label="A4 一页排版密度">' +
+                '<button type="button" class="a4-density-btn' + (curDensity === "compact" ? " active" : "") + '" title="紧凑智能一页" onclick="setA4Density(\'compact\')">紧凑</button>' +
+                '<button type="button" class="a4-density-btn' + (curDensity === "standard" ? " active" : "") + '" title="标准一页密度" onclick="setA4Density(\'standard\')">标准</button>' +
+                '<button type="button" class="a4-density-btn' + (curDensity === "airy" ? " active" : "") + '" title="舒展一页密度" onclick="setA4Density(\'airy\')">舒展</button>' +
+              '</div>' +
+              '<div style="display:flex;align-items:center;gap:5px;">' +
+                '<button type="button" class="btn btn-outline btn-sm" style="padding:3px 8px;font-size:11.6px;" onclick="copyFullCleanResumeText()">复制全文</button>' +
+                '<button type="button" class="btn btn-primary btn-sm" style="padding:3px 9px;font-size:11.6px;" onclick="exportCleanA4Pdf()">导出 PDF</button>' +
+              '</div>' +
+            '</div>' +
+            '<div id="a4EffectBarMount" class="a4-effect-bar">' + buildA4EffectBarInnerHtml(cand) + '</div>' +
             '<div id="a4DesktopViewport" class="a4-scale-viewport">' +
               '<div id="a4DesktopScaleHolder" class="a4-scale-holder">' +
-                '<div id="a4LivePreviewMount">' + buildA4ResumeInnerHtml(cand, a4) + '</div>' +
+                '<div id="a4LivePreviewMount">' + buildA4ResumeInnerHtml(cand, a4, curMode) + '</div>' +
               '</div>' +
             '</div>' +
           '</aside>' +
@@ -4059,34 +4939,26 @@
       refreshA4PreviewOnly();
     }
 
-    /* 子分段 A：项目逐段精修（顶部带单行实时体检胶囊条 + Diff 式三步诊断 + 底部轻巧跳转） */
+    /* 子分段 A：项目逐段精修（顶部实时体检条 + 半页两类成因分流卡 + Diff 式三步诊断 + 底部轻巧跳转） */
     function renderResumeProjectsSegmentHtml(cand, sum, report) {
-      var jdCls = sum.jdMatch.pct >= 75 ? "ok" : (sum.jdMatch.pct >= 45 ? "warn" : "danger");
-      var quickCompactBtn = (report.a4.isOver && cand.a4Density !== "compact")
-        ? '<button type="button" class="health-pill warn" onclick="setA4Density(\'compact\')" title="微调字号与段距一键压回一页纸">✨ 一键紧凑压回一页</button>'
-        : '';
       var healthStripHtml =
-        '<div class="health-strip">' +
-          '<div class="health-pills">' +
-            '<span style="font-size:12px;font-weight:750;color:var(--muted);margin-right:2px;">实时体检：</span>' +
-            '<button type="button" class="health-pill ' + jdCls + '" onclick="switchResumeSubTab(\'checkup\')" title="点击查看 JD 匹配详情">JD 匹配 ' + sum.jdMatch.pct + '%</button>' +
-            '<button type="button" class="health-pill ' + report.pageCheck.status + '" onclick="switchResumeSubTab(\'checkup\')">' + escapeHtml(report.pageCheck.shortPill) + '</button>' +
-            quickCompactBtn +
-            '<button type="button" class="health-pill ' + report.quantCheck.status + '" onclick="switchResumeSubTab(\'checkup\')">' + escapeHtml(report.quantCheck.shortPill) + '</button>' +
-            '<button type="button" class="health-pill ' + report.causalCheck.status + '" onclick="switchResumeSubTab(\'checkup\')">' + escapeHtml(report.causalCheck.shortPill) + '</button>' +
-          '</div>' +
-          '<button type="button" class="proj-jump-link" style="font-size:12px;" onclick="switchResumeSubTab(\'checkup\')">展开体检报告 ▾</button>' +
+        '<div id="liveHealthStripMount" class="health-strip">' +
+          buildLiveHealthStripInnerHtml(cand, sum, report) +
         '</div>';
+
+      var underfillBannerHtml = buildUnderfillDiagnosisBannerHtml(cand, report.a4);
 
       if (cand.projects.length === 0) {
         return healthStripHtml +
+          underfillBannerHtml +
           '<div class="flat-card">' +
-            '<div class="flat-card-sec" style="text-align:center;padding:32px 20px;display:flex;flex-direction:column;gap:12px;align-items:center;">' +
+            '<div class="flat-card-sec" style="text-align:center;padding:30px 20px;display:flex;flex-direction:column;gap:12px;align-items:center;">' +
               '<div style="font-size:15.5px;font-weight:750;color:var(--ink);">当前还没有项目经历卡片</div>' +
-              '<div style="font-size:13px;color:var(--muted);">你可以粘贴整份简历自动拆分，或直接新建一段项目经历。</div>' +
-              '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+              '<div style="font-size:13px;color:var(--muted);">可导入已有简历自动拆分；若缺少算法实战项目，可了解跃维 2v1 导师陪跑从零落地硬核项目。</div>' +
+              '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">' +
                 '<button type="button" class="btn btn-outline btn-sm" onclick="switchResumeSubTab(\'import\')">导入 / 粘贴整份简历</button>' +
-                '<button type="button" class="btn btn-primary btn-sm" onclick="addNewProjectCard()">+ 新建一段项目经历</button>' +
+                '<button type="button" class="btn btn-subtle btn-sm" onclick="addNewProjectCard()">+ 手动新建项目</button>' +
+                '<button type="button" class="btn btn-primary btn-sm" onclick="openMentoring2v1Modal()">🚀 缺少项目？了解 2v1 陪跑 →</button>' +
               '</div>' +
             '</div>' +
           '</div>';
@@ -4098,14 +4970,30 @@
       }).join("");
 
       return healthStripHtml +
+        underfillBannerHtml +
         cardsHtml +
         '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-top:2px;">' +
-          '<button type="button" class="btn btn-outline btn-sm" onclick="addNewProjectCard()">+ 再添加一段项目 / 实习经历</button>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+            '<button type="button" class="btn btn-outline btn-sm" onclick="addNewProjectCard()">+ 再添加一段项目 / 实习经历</button>' +
+            (cand.projects.length <= 2
+              ? '<button type="button" class="btn btn-subtle btn-sm" onclick="openMentoring2v1Modal()">🚀 项目不够饱满？了解 2v1 陪跑扩充</button>'
+              : '') +
+          '</div>' +
           '<button type="button" class="btn btn-primary btn-sm" onclick="switchView(\'interview\')">简历修改完毕 → 去 ② 考点学习与面试总结</button>' +
         '</div>';
     }
 
-    /* 单层干净的项目 Diff 精修卡片（无内层边框，彻底剥离知识点大表与面试试答框） */
+    function isDiffEditAppliedInProject(pr, ed) {
+      if (!pr || !ed || !ed.after) return false;
+      var coreAfter = ed.after.replace(/^[^：:]{2,14}[：:]/, "").replace(/[。；;\s]+$/, "").trim();
+      var probe = coreAfter.slice(0, Math.min(24, coreAfter.length));
+      if (!probe) return false;
+      return (pr.revisedBullets || []).some(function(b) {
+        return b.indexOf(probe) !== -1;
+      });
+    }
+
+    /* 单层干净的项目 Diff 精修卡片（支持单条诊断一键上纸/还原对比，实时反馈整页效果） */
     function renderCleanDiffProjectCardHtml(pr, pIdx, cnNum) {
       var isLocked = Boolean(pr.locked);
       var isStreaming = state.streamingProjectId === pr.id;
@@ -4153,7 +5041,7 @@
       var bodySectionsHtml = "";
       if (isLocked) {
         var lockedBulletsHtml = (pr.revisedBullets || []).map(function(b) {
-          return '<li style="margin-bottom:5px;line-height:1.68;color:var(--ink);font-size:13.6px;">' + formatBulletWithBoldPrefix(b) + '</li>';
+          return '<li style="margin-bottom:5px;line-height:1.68;color:var(--ink);font-size:13.6px;">' + formatBulletWithBoldPrefix(b, false) + '</li>';
         }).join("");
         bodySectionsHtml =
           '<div class="proj-section">' +
@@ -4177,13 +5065,20 @@
         if (showEdits && editsCount > 0) {
           diffSectionHtml =
             '<div class="proj-section">' +
-              '<div style="font-size:12px;font-weight:750;color:var(--muted);margin-bottom:8px;">三步修改诊断（原稿写法 → 问题诊断 → 改后对比）</div>' +
-              pr.edits.map(function(ed) {
+              '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+                '<span style="font-size:12px;font-weight:750;color:var(--muted);">三步修改诊断（点击单条按钮可实时切换上纸对比整页变化）</span>' +
+              '</div>' +
+              pr.edits.map(function(ed, edIdx) {
+                var applied = isDiffEditAppliedInProject(pr, ed);
+                var toggleBtnHtml = applied
+                  ? '<button type="button" class="quick-chip" style="background:var(--ok-bg);color:var(--ok);padding:2px 9px;font-size:11.5px;" onclick="toggleSingleDiffEditOnPaper(\'' + escapeHtml(pr.id) + '\', ' + edIdx + ')">✓ 已同步白纸 · 点此切回原句对比</button>'
+                  : '<button type="button" class="quick-chip" style="padding:2px 10px;font-size:11.5px;" onclick="toggleSingleDiffEditOnPaper(\'' + escapeHtml(pr.id) + '\', ' + edIdx + ')">⚡ 一键应用此条精修上纸</button>';
+
                 return (
                   '<div class="diff-item">' +
-                    '<div class="diff-line del"><span class="diff-tag">- 原稿</span><span>' + escapeHtml(ed.before) + '</span></div>' +
+                    '<div class="diff-line del"><span class="diff-tag">- 原稿</span><span style="flex:1;">' + escapeHtml(ed.before) + '</span></div>' +
                     '<div class="diff-diag-row"><strong style="color:var(--warn);">诊断：</strong>' + escapeHtml(ed.diagnosis) + '</div>' +
-                    '<div class="diff-line add"><span class="diff-tag">+ 改后</span><span>' + escapeHtml(ed.after) + '</span></div>' +
+                    '<div class="diff-line add"><span class="diff-tag">+ 改后</span><span style="flex:1;">' + escapeHtml(ed.after) + '</span>' + toggleBtnHtml + '</div>' +
                     (ed.explanation ? ('<div class="diff-note-row">说明：' + escapeHtml(ed.explanation) + '</div>') : '') +
                   '</div>'
                 );
@@ -4196,7 +5091,7 @@
           return (
             '<div>' +
               '<div class="bullet-meta-bar">' +
-                '<span style="font-weight:700;color:var(--ink2);">句子 ' + (bIdx + 1) + '</span>' +
+                '<span style="font-weight:700;color:var(--ink2);">句子 ' + (bIdx + 1) + ' <span style="font-weight:500;color:var(--muted);font-size:11.4px;">（输入即实时高亮同步右侧白纸）</span></span>' +
                 '<div style="display:flex;align-items:center;gap:10px;">' +
                   '<span id="bulletStat_' + escapeHtml(pr.id) + '_' + bIdx + '" class="line-stat ' + (info.isOver ? 'over' : 'ok') + '">' + escapeHtml(info.label) + '</span>' +
                   ((pr.revisedBullets.length > 1)
@@ -4204,7 +5099,7 @@
                     : '') +
                 '</div>' +
               '</div>' +
-              '<textarea class="textarea-box" rows="2" oninput="handleBulletLiveInput(\'' + escapeHtml(pr.id) + '\', ' + bIdx + ', this.value)">' + escapeHtml(bText) + '</textarea>' +
+              '<textarea id="bulletInput_' + escapeHtml(pr.id) + '_' + bIdx + '" class="textarea-box" rows="2" onfocus="spotlightPaperTarget(\'bullet\', \'' + escapeHtml(pr.id) + '\', ' + bIdx + ', \'正在编辑：项目' + escapeHtml(cnNum) + ' · 句子 ' + (bIdx + 1) + '\')" oninput="handleBulletLiveInput(\'' + escapeHtml(pr.id) + '\', ' + bIdx + ', this.value)">' + escapeHtml(bText) + '</textarea>' +
             '</div>'
           );
         }).join("");
@@ -4260,6 +5155,7 @@
     function renderResumeCheckupSegmentHtml(cand, sum, report) {
       var jdMatch = sum.jdMatch;
       var jds = getTargetJds();
+      var uf = (report.a4 && report.a4.underfill) || { caseType: "none" };
 
       var jdOptionsHtml = Object.keys(jds).map(function(jid) {
         var jd = jds[jid];
@@ -4307,7 +5203,22 @@
         return "wb-badge gold";
       }
 
+      var pageExtraActionHtml = "";
+      if (uf.caseType === "lack_projects") {
+        pageExtraActionHtml =
+          '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">' +
+            '<button type="button" class="quick-chip" onclick="openMentoring2v1Modal()">🚀 了解 2v1 陪跑扩充项目 →</button>' +
+            '<button type="button" class="quick-chip" style="background:var(--panel-soft);color:var(--ink);" onclick="applyMentoringBlueprintToPaper()">👀 预览补齐后整页效果</button>' +
+          '</div>';
+      } else if (uf.caseType === "incomplete_details") {
+        pageExtraActionHtml =
+          '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">' +
+            '<button type="button" class="quick-chip" onclick="expandThinProjectsWithFourElements()">✨ 一键拓展项目四要素细节</button>' +
+          '</div>';
+      }
+
       return (
+        buildUnderfillDiagnosisBannerHtml(cand, report.a4) +
         '<!-- 单层卡片 1：目标岗位 JD 匹配度分析 -->' +
         '<div class="flat-card">' +
           '<div class="flat-card-sec">' +
@@ -4360,8 +5271,9 @@
           '</div>' +
           '<div class="hairline-grid-2x2">' +
             '<div class="hairline-cell">' +
-              '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><strong style="font-size:13.6px;">① 一页纸篇幅估算</strong><span class="' + badgeClassFor(report.pageCheck.status) + '">' + escapeHtml(report.pageCheck.badge) + '</span></div>' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><strong style="font-size:13.6px;">① 一页纸饱满度与篇幅</strong><span class="' + badgeClassFor(report.pageCheck.status) + '">' + escapeHtml(report.pageCheck.badge) + '</span></div>' +
               '<div style="font-size:12.8px;color:var(--ink2);line-height:1.62;">' + escapeHtml(report.pageCheck.detail) + '</div>' +
+              pageExtraActionHtml +
             '</div>' +
             '<div class="hairline-cell">' +
               '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><strong style="font-size:13.6px;">② 量化结果覆盖率</strong><span class="' + badgeClassFor(report.quantCheck.status) + '">' + escapeHtml(report.quantCheck.badge) + '</span></div>' +
@@ -4384,7 +5296,7 @@
       );
     }
 
-    /* 子分段 C：导入简历与个人信息（右侧实时同步 A4 纸抬头、可选论文竞赛栏与技能栏） */
+    /* 子分段 C：导入简历与个人信息（右侧实时同步 A4 纸抬头、主修成绩、可选论文竞赛栏与分层技能栏） */
     function renderResumeImportSegmentHtml(cand) {
       var p = cand.profile || {};
       var hasPub = Boolean(p.publicationsText && p.publicationsText.trim());
@@ -4400,7 +5312,7 @@
         '<div class="flat-card">' +
           '<div class="flat-card-sec">' +
             '<div class="sec-hd" style="margin-bottom:12px;">' +
-              '<div class="sec-title"><span>导入或粘贴整份简历（自动拆分为项目卡）</span></div>' +
+              '<div class="sec-title"><span>导入或粘贴整份简历（自动拆分为项目卡并诊断单薄类型）</span></div>' +
               '<button type="button" class="btn btn-outline btn-sm" onclick="fillSampleRawResumeForSplit()">填入一份待拆分示例试试</button>' +
             '</div>' +
             '<div class="upload-split">' +
@@ -4421,14 +5333,19 @@
           '</div>' +
 
           '<div class="flat-card-sec">' +
-            '<div style="font-size:14px;font-weight:750;color:var(--ink);margin-bottom:10px;">简历头部个人信息与底部技能栏（实时同步右侧 A4 一页纸）</div>' +
+            '<div style="font-size:14px;font-weight:750;color:var(--ink);margin-bottom:10px;">简历头部个人信息、主修方向与分层技能栏（实时高亮同步右侧 A4 一页纸）</div>' +
             '<div class="profile-edit-grid">' +
               '<label class="field-lbl"><span>姓名</span><input class="input-box" type="text" value="' + escapeHtml(p.name) + '" oninput="updateCandidateProfileField(\'name\', this.value)" /></label>' +
               '<label class="field-lbl"><span>求职意向岗位</span><input class="input-box" type="text" value="' + escapeHtml(p.targetTitle) + '" oninput="updateCandidateProfileField(\'targetTitle\', this.value)" /></label>' +
               '<label class="field-lbl"><span>学校 · 专业与起止时间</span><input class="input-box" type="text" value="' + escapeHtml(p.school) + '" oninput="updateCandidateProfileField(\'school\', this.value)" /></label>' +
               '<label class="field-lbl"><span>手机号</span><input class="input-box" type="text" value="' + escapeHtml(p.phone) + '" oninput="updateCandidateProfileField(\'phone\', this.value)" /></label>' +
               '<label class="field-lbl"><span>邮箱</span><input class="input-box" type="text" value="' + escapeHtml(p.email) + '" oninput="updateCandidateProfileField(\'email\', this.value)" /></label>' +
-              '<label class="field-lbl"><span>专业技能概览</span><input class="input-box" type="text" value="' + escapeHtml(p.skillsLine) + '" oninput="updateCandidateProfileField(\'skillsLine\', this.value)" /></label>' +
+              '<label class="field-lbl"><span>成绩排名 / 研究方向与主修课（选填）</span><input class="input-box" type="text" value="' + escapeHtml(p.eduDetail || "") + '" placeholder="例如：GPA 3.85/4.0（前8%）｜研究方向：推荐排序与大模型推理" oninput="updateCandidateProfileField(\'eduDetail\', this.value)" /></label>' +
+            '</div>' +
+            '<div style="margin-top:10px;">' +
+              '<label class="field-lbl"><span>专业技能概览（支持换行分条，冒号前自动加粗）</span>' +
+                '<textarea class="textarea-box" rows="2" placeholder="工程与框架：熟练掌握 Python / C++ / PyTorch...\n方向核心栈：深入理解 DIN / RankMixer / vLLM..." oninput="updateCandidateProfileField(\'skillsLine\', this.value)">' + escapeHtml(p.skillsLine) + '</textarea>' +
+              '</label>' +
             '</div>' +
           '</div>' +
 
@@ -5353,6 +6270,8 @@
       state.inspectedMissingKw = "";
       state.interviewProjectFilter = "all";
       state.expandedChecklistTopic = "";
+      state.liveFocusTarget = null;
+      state.lastLiveEditLabel = "";
       syncUrlParams();
       scheduleSaveDraft(false);
       renderAll();
@@ -5364,6 +6283,9 @@
       var freshRaw = srcCands[cid] || FALLBACK_WORKBENCH_DATA.candidates[cid] || FALLBACK_WORKBENCH_DATA.candidates.custom;
       state.candidates[cid] = normalizeCandidate(freshRaw, cid);
       delete state.dirtyCandidates[cid];
+      invalidateCandidateMeasuredHeight(cid);
+      state.liveFocusTarget = null;
+      state.lastLiveEditLabel = "";
       scheduleSaveDraft(true);
       renderAll();
       showToast("已恢复「" + state.candidates[cid].profile.name + "」的默认数据");
@@ -5442,6 +6364,20 @@
     function updateCandidateProfileField(field, val) {
       var cand = getCurrentCandidate();
       cand.profile[field] = val;
+      if (state.a4ViewMode === "original") {
+        state.a4ViewMode = "highlight";
+        syncA4ViewModePillsDom();
+      }
+      var spotKey = (["eduDetail", "skillsLine", "publicationsText", "honorsText"].indexOf(field) !== -1) ? field : "head";
+      var spotLabelMap = {
+        head: "头部个人信息已实时同步白纸",
+        eduDetail: "主修方向与成绩排名已同步白纸",
+        skillsLine: "专业技能栏已实时重排上纸",
+        publicationsText: "论文与专利栏已实时渲染上纸",
+        honorsText: "竞赛获奖与开源栏已实时渲染上纸"
+      };
+      state.liveFocusTarget = { type: "profile", projId: spotKey, bulletIdx: -1, ts: Date.now() };
+      state.lastLiveEditLabel = spotLabelMap[spotKey] || "个人信息已同步白纸";
       markCandidateDirty(cand.id);
       scheduleSaveDraft(false);
       renderTopbar();
@@ -5932,6 +6868,12 @@
       var pr = findProjectInCurrentCandidate(projId);
       if (!pr) return;
       pr[field] = val;
+      if (state.a4ViewMode === "original") {
+        state.a4ViewMode = "highlight";
+        syncA4ViewModePillsDom();
+      }
+      state.liveFocusTarget = { type: "project", projId: projId, bulletIdx: -1, ts: Date.now() };
+      state.lastLiveEditLabel = "项目标题与时间已实时同步白纸";
       markCandidateDirty();
       scheduleSaveDraft(false);
       refreshA4PreviewOnly();
@@ -5944,12 +6886,21 @@
       pr.originalText = val;
       markCandidateDirty();
       scheduleSaveDraft(false);
+      if (state.a4ViewMode === "original") {
+        refreshA4PreviewOnly();
+      }
     }
 
     function handleBulletLiveInput(projId, bulletIdx, newVal) {
       var pr = findProjectInCurrentCandidate(projId);
       if (!pr || !Array.isArray(pr.revisedBullets)) return;
       pr.revisedBullets[bulletIdx] = newVal;
+      if (state.a4ViewMode === "original") {
+        state.a4ViewMode = "highlight";
+        syncA4ViewModePillsDom();
+      }
+      state.liveFocusTarget = { type: "bullet", projId: projId, bulletIdx: bulletIdx, ts: Date.now() };
+      state.lastLiveEditLabel = "句子 " + (bulletIdx + 1) + " 改动已实时同步白纸";
       markCandidateDirty();
 
       var info = measureBulletLineInfo(newVal);
@@ -5968,6 +6919,10 @@
       var pr = findProjectInCurrentCandidate(projId);
       if (!pr) return;
       pr.revisedBullets.push("补充要点：填写具体技术做法、固定评估集指标提升与在线 P95 耗时/显存边界。");
+      var newIdx = pr.revisedBullets.length - 1;
+      state.a4ViewMode = "highlight";
+      state.liveFocusTarget = { type: "bullet", projId: projId, bulletIdx: newIdx, ts: Date.now() };
+      state.lastLiveEditLabel = "新增要点已实时排入右侧一页纸";
       markCandidateDirty();
       scheduleSaveDraft(false);
       renderResumeView();
@@ -5978,10 +6933,84 @@
       var pr = findProjectInCurrentCandidate(projId);
       if (!pr || pr.revisedBullets.length <= 1) return;
       pr.revisedBullets.splice(bIdx, 1);
+      state.liveFocusTarget = { type: "project", projId: projId, bulletIdx: -1, ts: Date.now() };
+      state.lastLiveEditLabel = "已删减句子并实时重算整页篇幅";
       markCandidateDirty();
       scheduleSaveDraft(false);
       renderResumeView();
       renderNavigation();
+    }
+
+    function toggleSingleDiffEditOnPaper(projId, editIdx) {
+      var cand = getCurrentCandidate();
+      var pr = findProjectInCurrentCandidate(projId);
+      if (!pr || !Array.isArray(pr.edits) || !pr.edits[editIdx]) return;
+      var ed = pr.edits[editIdx];
+      var beforePct = estimateCandidateA4Usage(cand, "current").pct;
+      var applied = isDiffEditAppliedInProject(pr, ed);
+      if (!Array.isArray(pr.revisedBullets)) pr.revisedBullets = [];
+
+      var coreAfter = String(ed.after || "").replace(/^[^：:]{2,14}[：:]/, "").replace(/[。；;\s]+$/, "").trim();
+      var probe = coreAfter.slice(0, Math.min(24, coreAfter.length));
+      var targetIdx = -1;
+
+      if (applied) {
+        for (var i = 0; i < pr.revisedBullets.length; i++) {
+          if (probe && pr.revisedBullets[i].indexOf(probe) !== -1) {
+            targetIdx = i;
+            break;
+          }
+        }
+        if (targetIdx === -1) targetIdx = Math.min(editIdx, Math.max(0, pr.revisedBullets.length - 1));
+        var curStr = pr.revisedBullets[targetIdx] || "";
+        var pfxMatch = /^([^：:]{2,14}[：:])/.exec(curStr);
+        if (pfxMatch && !/^([^：:]{2,14}[：:])/.test(ed.after || "")) {
+          ed._savedPrefix = pfxMatch[1];
+        }
+        pr.revisedBullets[targetIdx] = ed.before || curStr;
+        state.liveFocusTarget = { type: "bullet", projId: projId, bulletIdx: targetIdx, ts: Date.now() };
+        state.lastLiveEditLabel = "已切回原句，实时观察白纸变化";
+      } else {
+        var nextAfter = (!/^([^：:]{2,15}[：:])/.test(ed.after || "") && ed._savedPrefix)
+          ? (ed._savedPrefix + ed.after)
+          : ed.after;
+        var beforeProbe = String(ed.before || "").replace(/[。；;\s]+$/, "").trim();
+        var shortBefore = beforeProbe.slice(0, Math.min(14, beforeProbe.length));
+        for (var j = 0; j < pr.revisedBullets.length; j++) {
+          var cleanB = pr.revisedBullets[j].replace(/[。；;\s]+$/, "").trim();
+          if (
+            (shortBefore && pr.revisedBullets[j].indexOf(shortBefore) !== -1) ||
+            (cleanB && beforeProbe.indexOf(cleanB) !== -1)
+          ) {
+            targetIdx = j;
+            break;
+          }
+        }
+        if (targetIdx === -1) {
+          if (editIdx < pr.revisedBullets.length) {
+            targetIdx = editIdx;
+          } else {
+            pr.revisedBullets.push(nextAfter);
+            targetIdx = pr.revisedBullets.length - 1;
+          }
+        }
+        pr.revisedBullets[targetIdx] = nextAfter;
+        state.liveFocusTarget = { type: "bullet", projId: projId, bulletIdx: targetIdx, ts: Date.now() };
+        state.lastLiveEditLabel = "精修句子已实时高亮上纸";
+      }
+
+      state.a4ViewMode = "highlight";
+      var prevY = (typeof window !== "undefined") ? window.scrollY : 0;
+      markCandidateDirty();
+      scheduleSaveDraft(true);
+      renderAll();
+      if (typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, prevY);
+      var afterPct = estimateCandidateA4Usage(cand, "current").pct;
+      showToast(
+        applied
+          ? ("已切回原稿句子对比（整页篇幅 " + beforePct + "% → " + afterPct + "%）")
+          : ("已应用精修句子上纸（整页篇幅 " + beforePct + "% → " + afterPct + "%）")
+      );
     }
 
     function toggleProjectLock(projId) {
@@ -6013,6 +7042,9 @@
       state.openOriginalMap[makeProjScopeKey(newProj.id)] = true;
       state.resumeSubTab = "projects";
       state._userForcedProjectsTab = true;
+      state.a4ViewMode = "highlight";
+      state.liveFocusTarget = { type: "project", projId: newProj.id, bulletIdx: -1, ts: Date.now() };
+      state.lastLiveEditLabel = "新增项目段已实时排入右侧一页纸";
       markCandidateDirty();
       scheduleSaveDraft(true);
       renderAll();
@@ -6064,13 +7096,16 @@
         if (inp) inp.focus();
         return;
       }
+      var targetBIdx = 0;
       if (!pr.revisedBullets || pr.revisedBullets.length === 0) {
         pr.revisedBullets = [val];
+        targetBIdx = 0;
       } else {
         var bIdx = state.pendingAskBulletMap[makeProjScopeKey(projId)];
         if (typeof bIdx !== "number" || bIdx < 0 || bIdx >= pr.revisedBullets.length) {
           bIdx = pr.revisedBullets.length - 1;
         }
+        targetBIdx = bIdx;
         var oldBullet = pr.revisedBullets[bIdx];
         var cleanAdd = val.replace(/^[；;，,\s]+/, "");
         var merged;
@@ -6088,6 +7123,9 @@
         });
       }
       if (inp) inp.value = "";
+      state.a4ViewMode = "highlight";
+      state.liveFocusTarget = { type: "bullet", projId: projId, bulletIdx: targetBIdx, ts: Date.now() };
+      state.lastLiveEditLabel = "补充核实细节已实时写入一页纸";
       markCandidateDirty();
       scheduleSaveDraft(true);
       renderAll();
@@ -6675,9 +7713,12 @@
       var out = [
         p.name + " | 求职意向：" + p.targetTitle,
         p.phone + " | " + p.email,
-        "教育背景：" + p.school,
-        ""
+        "教育背景：" + p.school
       ];
+      parseMultilineBullets(p.eduDetail).forEach(function(l) {
+        out.push("- " + l);
+      });
+      out.push("");
       (cand.projects || []).forEach(function(pr) {
         out.push(pr.title + (pr.orgAndTime ? ("（" + pr.orgAndTime + "）") : ""));
         (pr.revisedBullets || []).forEach(function(b) { out.push("- " + b); });
@@ -6695,7 +7736,13 @@
         honorLines.forEach(function(l) { out.push("- " + l); });
         out.push("");
       }
-      out.push("专业技能：" + p.skillsLine);
+      var skillLines = parseMultilineBullets(p.skillsLine);
+      if (skillLines.length > 1) {
+        out.push("专业技能：");
+        skillLines.forEach(function(s) { out.push("- " + s); });
+      } else {
+        out.push("专业技能：" + p.skillsLine);
+      }
       copyTextToClipboard(out.join("\n"), "已复制一页纸简历纯文本");
     }
 
@@ -6716,6 +7763,21 @@
       showToast("已切换 A4 纸密度：" + names[density]);
     }
 
+    function syncA4ViewModePillsDom() {
+      var curMode = state.a4ViewMode || "highlight";
+      ["original", "highlight", "clean"].forEach(function(m) {
+        var mobBtn = document.getElementById("mobModeBtn_" + m);
+        if (mobBtn) mobBtn.classList.toggle("active", curMode === m);
+      });
+      if (typeof document !== "undefined") {
+        var modeBtns = document.querySelectorAll('[onclick^="setA4ViewMode("]');
+        for (var i = 0; i < modeBtns.length; i++) {
+          var attr = modeBtns[i].getAttribute("onclick") || "";
+          modeBtns[i].classList.toggle("active", attr.indexOf("'" + curMode + "'") !== -1);
+        }
+      }
+    }
+
     function syncMobileModalDensityUi() {
       var cand = getCurrentCandidate();
       var cur = (cand && cand.a4Density) || "standard";
@@ -6723,6 +7785,458 @@
         var btn = document.getElementById("mobDensityBtn_" + d);
         if (btn) btn.classList.toggle("active", cur === d);
       });
+      syncA4ViewModePillsDom();
+    }
+
+    /* 实时整页效果对比模式（原稿 / 改动高亮 / 净版定稿）与双向聚光联动 */
+    function spotlightPaperTarget(type, projId, bulletIdx, label) {
+      state.liveFocusTarget = {
+        type: type || "",
+        projId: projId || "",
+        bulletIdx: typeof bulletIdx === "number" ? bulletIdx : -1,
+        ts: Date.now()
+      };
+      if (label) state.lastLiveEditLabel = label;
+      refreshA4PreviewOnly();
+    }
+
+    function focusProjectFromPaper(projId) {
+      if (!projId) return;
+      focusProjectCard(projId);
+    }
+
+    function setA4ViewMode(mode) {
+      if (["original", "highlight", "clean"].indexOf(mode) === -1) mode = "highlight";
+      state.a4ViewMode = mode;
+      syncA4ViewModePillsDom();
+      refreshA4PreviewOnly();
+      var modeLabels = {
+        original: "原稿直排对照（直观查看精修前的留白与原句）",
+        highlight: "改动实时高亮（标出精修句与量化指标，换行与定稿 100% 一致）",
+        clean: "净版打印定稿（与导出 PDF 100% 一致）"
+      };
+      showToast("已切换纸面视图：" + modeLabels[mode]);
+    }
+
+    function toggleMobileInlinePreview() {
+      state.mobileInlinePreviewOpen = !state.mobileInlinePreviewOpen;
+      var prevY = (typeof window !== "undefined") ? window.scrollY : 0;
+      renderResumeView();
+      if (typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, prevY);
+    }
+
+    /* 情况①「简历不完整 / 项目细节未展开」：一键按四要素拓展项目细节 & 补全附加模块 */
+    function expandThinProjectsWithFourElements() {
+      var cand = getCurrentCandidate();
+      if (!cand || !Array.isArray(cand.projects) || cand.projects.length === 0) return;
+      var beforePct = estimateCandidateA4Usage(cand, "current").pct;
+      var expandedCount = 0;
+
+      cand.projects.forEach(function(pr) {
+        if (pr.isMentoringSample) return;
+        var bList = (pr.revisedBullets || []).filter(Boolean);
+        if (bList.length > 2) return;
+
+        pr.locked = false;
+        var sig = (pr.id + " " + pr.title + " " + pr.originalText + " " + bList.join(" ")).toLowerCase();
+
+        if (pr.id === "tp1" || (bList.length === 1 && /(精排|rankmixer|twin|长序列)/.test(sig))) {
+          pr.revisedBullets = [
+            "场景规模与基线痛点：针对日均亿级曝光短视频信息流精排链路，排查原 DCN-v2 交叉层低算力利用率瓶颈及百级短序列对长周期兴趣遗忘问题。",
+            "核心架构与序列改造：将精排交叉层升级为无参数 Token Mixing 的 RankMixer，并基于 TWIN 同构检索筛选用户近 5000 条高相关长序列历史行为。",
+            "单变量消融与延迟边界：固定骨干做单变量离线消融，用户分组 GAUC 累计提升 +0.24%；配合近线特征缓存将在线 P95 耗时严控在 18ms 以内。"
+          ];
+          pr.edits = [
+            {
+              before: bList[0] || pr.originalText,
+              diagnosis: "原稿仅 1 句笼统概括，缺少基线瓶颈、序列长度量级、离线 GAUC 单变量消融与线上 P95 延迟边界。",
+              after: pr.revisedBullets[1],
+              explanation: "拆分为“基线痛点 → 架构与长序列方案 → 消融指标与 P95 边界”三条双行要点，撑实技术深度。"
+            }
+          ];
+          expandedCount++;
+        } else if (pr.id === "tp2" || (bList.length === 1 && /(多目标|ple|esmm|mmoe|转化)/.test(sig))) {
+          pr.revisedBullets = [
+            "多任务冲突与采样痛点：针对电商推荐点击与下单转化联合训练中的梯度跷跷板现象，以及 1:5 负采样引起的线上预估概率整体虚高问题。",
+            "解耦建模与全空间优化：采用双层 PLE 分离任务专属与共享专家缓解负迁移，结合对数空间概率相乘的 ESMM 全空间建模消除样本选择偏差。",
+            "概率校准与评估收益：基于 Log-Odds 负采样先验修正与分桶保序回归，将转化 PCOC 由 1.32 拉回 1.01，稀疏下单离线 GAUC 提升 +0.19%。"
+          ];
+          pr.edits = [
+            {
+              before: bList[0] || pr.originalText,
+              diagnosis: "只有模型名词罗列，未说明如何解决多任务冲突与负采样概率漂移。",
+              after: pr.revisedBullets[2],
+              explanation: "补齐双层 PLE 分工、对数空间防下溢以及 PCOC 校准账本。"
+            }
+          ];
+          expandedCount++;
+        } else if (pr.id === "tp3" || (bList.length === 1 && /(冷启动|双塔|召回|新闻)/.test(sig))) {
+          pr.revisedBullets = [
+            "冷启动痛点与偏置排查：针对新发布内容零协同交互难以进精排及常规 In-batch 负采样热门打压问题，构建多模态内容融合的双塔向量召回链路。",
+            "采样纠偏与难负例混训：在双塔 InfoNCE 损失中引入 logQ 曝光频率纠偏（τ=0.07），并按 1:4 混入粗排 101~300 位半困难负样本强化边界分辨力。",
+            "检索压测与竞赛指标：基于 Faiss IVF-PQ 量化索引压测检索延迟，冷启动分群离线 Recall@100 提升 +3.8%，在复赛 620 支队伍中获 Top 3%（第 18 名）。"
+          ];
+          pr.edits = [
+            {
+              before: bList[0] || pr.originalText,
+              diagnosis: "缺少采样纠偏方法、难负例构造比例以及具体 Recall@K 增益与参赛分位。",
+              after: pr.revisedBullets[1],
+              explanation: "展开 logQ 纠偏、半困难负样本混训与量化排名结果。"
+            }
+          ];
+          expandedCount++;
+        } else {
+          var seedLine = (pr.edits && pr.edits[0] && pr.edits[0].after) ? pr.edits[0].after : (bList[0] || pr.originalText || pr.title);
+          var cleanSeed = seedLine.replace(/^[^：:]{2,15}[：:]/, "").replace(/[。]+$/, "");
+          pr.revisedBullets = [
+            "场景规模与基线痛点：围绕「" + (pr.title || "核心业务链路").slice(0, 18) + "」场景，定位原有基线在样本规模、特征表达或长尾延迟/显存上的核心瓶颈（可替换为真实业务规模）。",
+            "核心算法与工程改造：" + cleanSeed + "。",
+            (bList[1]
+              ? (/^[^：:]{2,14}[：:]/.test(bList[1]) ? bList[1] : ("单变量消融与线上边界：" + bList[1]))
+              : "单变量消融与线上边界：固定骨干参数开展单变量对照消融，明确核心离线指标独立增益，并给出在线 P95 耗时或显存开销边界（请核实填入真实数值）。")
+          ];
+          expandedCount++;
+        }
+      });
+
+      if (expandedCount === 0) {
+        showToast("当前各段项目均已具备 3 条以上完整要点，可直接逐句微调或补全附加模块");
+        return;
+      }
+
+      if (cand.profile) {
+        var isLlmTrack = /(llm|agent|推理|大模型)/.test((cand.id + " " + (cand.profile.targetTitle || "")).toLowerCase());
+        if (!cand.profile.eduDetail || !cand.profile.eduDetail.trim()) {
+          cand.profile.eduDetail = isLlmTrack
+            ? "成绩排名：专业前 10%（可按真实情况修改）｜主修方向：大模型推理系统与强化学习后训练"
+            : "成绩排名：专业前 10%（可按真实情况修改）｜主修方向：大规模推荐搜索系统、深度学习与分布式计算";
+        }
+        if (!cand.profile.skillsLine || cand.profile.skillsLine.trim().length < 70) {
+          cand.profile.skillsLine = isLlmTrack
+            ? "系统与推理工程：熟练掌握 Python / C++ / PyTorch / Triton，熟悉 vLLM PagedAttention、算子融合与显存带宽压测\n大模型与对齐栈：深入理解 MLA 低秩键值压缩、Prefix Cache 治理、投机采样及 GRPO / GDPO 后训练（可按真实栈微调）"
+            : "工程与框架：熟练掌握 Python / C++ / PyTorch / SQL，熟悉分布式特征流水线、Faiss / HNSW 向量检索与在线延迟剖析\n推荐核心栈：深入理解 DIN / DCN-v2 / RankMixer 特征交叉、TWIN 长序列建模、PLE / ESMM 多目标校准与分层 A/B 实验";
+        }
+      }
+
+      state.activeView = "resume";
+      state.resumeSubTab = "projects";
+      state.a4ViewMode = "highlight";
+      state.liveFocusTarget = { type: "project", projId: cand.projects[0].id, bulletIdx: -1, ts: Date.now() };
+      state.lastLiveEditLabel = "已按四要素拓展 " + expandedCount + " 段项目细节";
+      markCandidateDirty(cand.id);
+      scheduleSaveDraft(true);
+      renderAll();
+      var afterPct = estimateCandidateA4Usage(cand, "current").pct;
+      showToast("已按四要素拓展 " + expandedCount + " 段项目细节（一页纸饱满度 " + beforePct + "% → " + afterPct + "%）");
+    }
+
+    function quickCompleteSupportingModules() {
+      var cand = getCurrentCandidate();
+      if (!cand) return;
+      var beforePct = estimateCandidateA4Usage(cand, "current").pct;
+      var p = cand.profile;
+      var isLlm = /(llm|agent|推理|大模型)/.test((cand.id + " " + (p.targetTitle || "")).toLowerCase());
+
+      if (!p.eduDetail || !p.eduDetail.trim()) {
+        p.eduDetail = isLlm
+          ? "成绩排名：专业前 10%（可按真实情况修改）｜主修方向：大模型推理系统与强化学习后训练"
+          : "成绩排名：专业前 10%（可按真实情况修改）｜主修方向：大规模推荐搜索系统、深度学习与分布式计算";
+      }
+      if (!p.skillsLine || p.skillsLine.trim().length < 75) {
+        p.skillsLine = isLlm
+          ? "系统与推理工程：熟练掌握 Python / C++ / PyTorch / Triton，熟悉 vLLM PagedAttention、算子融合与显存带宽压测\n大模型与对齐栈：深入理解 MLA 低秩键值压缩、Prefix Cache 治理、投机采样及 GRPO / GDPO 后训练（可按真实栈微调）"
+          : "工程与框架：熟练掌握 Python / C++ / PyTorch / SQL，熟悉分布式特征流水线、Faiss / HNSW 向量检索与在线延迟剖析\n推荐核心栈：深入理解 DIN / DCN-v2 / RankMixer 特征交叉、TWIN 长序列建模、PLE / ESMM 多目标校准与分层 A/B 实验";
+      }
+      if (!p.honorsText || !p.honorsText.trim()) {
+        p.honorsText = isLlm
+          ? "全国大学生计算机系统能力大赛决赛奖项 · 校级一等学业奖学金（请在导入与个人信息页替换为真实奖项）"
+          : "大数据推荐算法竞赛复赛 Top 3% · 校级一等学业奖学金（请在导入与个人信息页替换为真实奖项）";
+        state.openOptionalModuleMap[cand.id + "_honors"] = true;
+      }
+
+      state.a4ViewMode = "highlight";
+      state.liveFocusTarget = { type: "profile", projId: "skillsLine", bulletIdx: -1, ts: Date.now() };
+      state.lastLiveEditLabel = "已补全主修方向、获奖与双行分层技能栏";
+      markCandidateDirty(cand.id);
+      scheduleSaveDraft(true);
+      renderAll();
+      var afterPct = estimateCandidateA4Usage(cand, "current").pct;
+      showToast("已补全附加模块与分层技能栏（整页篇幅 " + beforePct + "% → " + afterPct + "%）");
+    }
+
+    /* 情况②「简历中缺少项目」：引导参与跃维 2v1 导师陪跑 + 实时预览补齐硬核项目后的整页效果 */
+    function detectDefaultMentoringTrack(cand) {
+      var sig = ((cand && cand.id) + " " + (cand && cand.selectedJdId) + " " + (cand && cand.profile && cand.profile.targetTitle)).toLowerCase();
+      if (/(agent|智能体|harness|grpo|rl)/.test(sig)) return "agent";
+      if (/(llm|推理|大模型|vllm|mla)/.test(sig)) return "llm";
+      return "sra";
+    }
+
+    function selectMentoringPreviewTrack(track) {
+      if (["sra", "llm", "agent"].indexOf(track) === -1) track = "sra";
+      state.mentoringPreviewTrack = track;
+      var labels = {
+        sra: "搜广推精排与召回方向",
+        llm: "大模型推理加速方向",
+        agent: "Agent Harness 与 RL 方向"
+      };
+      ["sra", "llm", "agent"].forEach(function(t) {
+        var btn = document.getElementById("m2v1Track_" + t);
+        if (!btn) return;
+        var isAct = t === track;
+        btn.style.background = isAct ? "var(--gold-bg)" : "var(--panel-soft)";
+        btn.style.color = isAct ? "var(--gold-deep)" : "var(--ink2)";
+        btn.textContent = (isAct ? "✓ " : "") + labels[t];
+      });
+      var descMap = {
+        sra: "将为你补充《短视频信息流精排 RankMixer 特征交叉与 TWIN 万级长序列压测》+《双塔召回 logQ 采样纠偏与 HNSW 检索调优》2 段陪跑实战课题样板，在右侧 A4 纸实时展示从半页单薄简历升级为饱满一页纸的完整效果。",
+        llm: "将为你补充《DeepSeek 架构 MLA 低秩键值压缩与矩阵吸收推理压测》+《70B 大模型 Eagle 投机采样与 Chunked Prefill 调度优化》2 段陪跑实战课题样板，实时展示补齐硬核推理项目后的一页纸效果。",
+        agent: "将为你补充《代码智能体 Agent Harness 前缀缓存治理与 MCP 沙箱隔离》+《14B 工具调用模型 GRPO / GDPO 强化学习后训练防刷分》2 段陪跑实战课题样板，实时展示补齐前沿 Agent 项目后的一页纸效果。"
+      };
+      var descEl = document.getElementById("mentoringTrackPreviewDesc");
+      if (descEl) descEl.textContent = descMap[track];
+    }
+
+    function openMentoring2v1Modal() {
+      var cand = getCurrentCandidate();
+      var defaultTrack = detectDefaultMentoringTrack(cand);
+      selectMentoringPreviewTrack(defaultTrack);
+      var modal = document.getElementById("mentoring2v1ModalBackdrop");
+      if (modal) modal.classList.add("open");
+    }
+
+    function closeMentoring2v1Modal() {
+      var modal = document.getElementById("mentoring2v1ModalBackdrop");
+      if (modal) modal.classList.remove("open");
+    }
+
+    function buildMentoringSampleProjects(track) {
+      if (track === "llm") {
+        return [
+          {
+            id: "m2v1_llm_1",
+            isMentoringSample: true,
+            title: "【2v1 陪跑实战课题样板】MLA 低秩键值压缩与矩阵吸收长上下文推理优化",
+            orgAndTime: "跃维 2v1 算法导师带教实战 · 大模型推理压测课题｜8 周完整代码与账本",
+            locked: false,
+            originalText: "（2v1 陪跑前空白/缺少项目）导师带教基于 Prism 推理底座复现 MLA 潜向量压缩、推导矩阵吸收并完成 32K 并发吞吐与尾延迟压测。",
+            revisedBullets: [
+              "低秩潜向量压缩：复现 MLA 注意力层，将每层 Token 缓存压缩为 512 维潜向量加 64 维共享旋转位置键（共 576 维），相比同规模 MHA 降低 92.9% KV 显存占用。",
+              "矩阵吸收推理改造：针对解码阶段显式还原全量键值引发的显存暴涨，将键上投影吸收进查询侧、值上投影吸收进输出层，直接在潜空间执行注意力。",
+              "32K 长上下文压测：接入 vLLM PagedAttention 分页管理，单卡 A100 在 32K 上下文下最大并发请求数提升 2.7 倍，解码 TPOT P95 稳定在 23.1ms。"
+            ],
+            edits: [
+              {
+                before: "（陪跑前：简历缺少大模型推理系统硬核项目，下半页大面积留白）",
+                diagnosis: "大模型推理岗极看重显存带宽账本与矩阵吸收实现细节，单纯调 API 搭聊天框无法通过简历关。",
+                after: "将每层 Token 缓存压缩为 512 维潜向量加 64 维共享旋转位置键（共 576 维），配合矩阵吸收在 32K 上下文并发提升 2.7 倍。",
+                explanation: "2v1 技术导师带跑通算子与显存账本，简历导师提炼为一页纸高含金量项目段。"
+              }
+            ],
+            topicKeys: ["MLA", "KV 缓存", "vLLM", "PagedAttention", "TPOT", "P95"]
+          },
+          {
+            id: "m2v1_llm_2",
+            isMentoringSample: true,
+            title: "【2v1 陪跑实战课题样板】Eagle 投机采样加速与 Chunked Prefill 调度消融",
+            orgAndTime: "跃维 2v1 算法导师带教实战 · 推理吞吐与量化课题｜6 周完整消融对比",
+            locked: false,
+            originalText: "（2v1 陪跑新增课题）导师带教搭建树状草稿头无损投机采样与分块预填充混合调度实验。",
+            revisedBullets: [
+              "无损投机采样验证：部署单层轻量特征回归草稿头（树宽 k=5）配合原分布拒绝采样无损校验，代码与问答场景草稿平均接收率 α 达 0.73，解码吞吐提升 2.05 倍。",
+              "分块预填充混合调度：启用 Chunked Prefill（块大小 512）将长文档预填充拆块与解码批次交错执行，消除长请求阻塞引发的生成停顿，TPOT P99 抖动降低 58%。",
+              "量化无损精度边界：对比 W8A8 SmoothQuant 与 FP8 KV 缓存在固定校准集上的困惑度损耗，MMLU 与 HumanEval 核心基准精度掉点控制在 0.2% 以内。"
+            ],
+            edits: [
+              {
+                before: "（陪跑前：缺少并发压测与量化掉点边界验证经历）",
+                diagnosis: "面试官必问高并发下投机采样何时退化以及长输入阻塞如何治理。",
+                after: "草稿平均接收率 α 达 0.73，配合 Chunked Prefill 使 TPOT P99 抖动降低 58%，MMLU 量化掉点 <0.2%。",
+                explanation: "通过单变量消融同时覆盖延迟加速、高并发调度折中与精度兜底。"
+              }
+            ],
+            topicKeys: ["vLLM", "TTFT", "TPOT", "P95", "消融实验"]
+          }
+        ];
+      }
+
+      if (track === "agent") {
+        return [
+          {
+            id: "m2v1_agent_1",
+            isMentoringSample: true,
+            title: "【2v1 陪跑实战课题样板】代码智能体 Agent Harness 前缀缓存治理与 MCP 沙箱",
+            orgAndTime: "跃维 2v1 算法导师带教实战 · Agent 工程底座课题｜8 周完整评测与代码",
+            locked: false,
+            originalText: "（2v1 陪跑前空白/缺少项目）导师带教构建只追加前缀缓存友好型 Agent Harness 与禁外网 MCP 容器沙箱。",
+            revisedBullets: [
+              "前缀缓存命中治理：移除系统提示动态秒级时间戳并按字典序固定 MCP 工具列表，将多轮历史改为只追加结构，Prefix Cache 命中率由 21% 升至 87%，成本降 58%。",
+              "MCP 沙箱隔离与截断：基于禁外网容器与只读源码挂载执行单测命令，对万行终端日志做首尾保留截断防撑爆 KV 缓存，单轮首字延迟 TTFT 由 3.8s 降至 1.1s。",
+              "一致性基准消融：在 SWE-bench 抽样 200 题开展消融评测，确认截断策略未损定位率，pass@k（k=1）达 48.5%，连续三次一致通过率 pass^3 达 39.0%。"
+            ],
+            edits: [
+              {
+                before: "（陪跑前：仅做过简单 LangChain 调包 Demo，缺少工业级 Agent 系统深度）",
+                diagnosis: "一线 Agent 岗重点考察 Prefix Cache 成本账本、沙箱安全边界与 pass^k 生产一致性指标。",
+                after: "Prefix Cache 命中率由 21% 升至 87%，禁外网 MCP 沙箱首尾截断使 TTFT 降至 1.1s，SWE-bench 200 题 pass^3 达 39.0%。",
+                explanation: "2v1 导师带教从零实现高命中率 Harness 与完备评测管线。"
+              }
+            ],
+            topicKeys: ["Agent Harness", "Prefix Cache", "MCP 沙箱", "KV 缓存", "pass@k", "消融实验"]
+          },
+          {
+            id: "m2v1_agent_2",
+            isMentoringSample: true,
+            title: "【2v1 陪跑实战课题样板】多步工具调用模型 GRPO / GDPO 强化学习后训练防刷分",
+            orgAndTime: "跃维 2v1 算法导师带教实战 · Agent RL 后训练课题｜6 周异步采样与消融",
+            locked: false,
+            originalText: "（2v1 陪跑新增课题）导师带教搭建 vLLM + MCP 异步沙箱采样 GRPO 管线并治理多奖励相加刷分塌缩。",
+            revisedBullets: [
+              "异步沙箱 GRPO 管线：基于 vLLM 与容器沙箱搭建 14B 模型 GRPO 后训练（每题采样 G=8 条轨迹），省去 Critic 显存降 38%，并严格掩码环境返回 Token 与超时脏轨迹。",
+              "多维奖励解耦防刷分：针对格式、单测通过与步数惩罚直接相加引发的提前弃答刷分，改用 GDPO 分维组内标准化并以单测通过作为效率奖励门控，根治空答塌缩。",
+              "仓库级修复集消融：在内部多轮工具调用测试集对比直接加权与 GDPO，平均无效工具重试下降 31%，pass@1 由 34.2% 提升至 41.6%。"
+            ],
+            edits: [
+              {
+                before: "（陪跑前：缺少强化学习后训练与 Reward Hacking 排障实战经历）",
+                diagnosis: "后训练岗极看重多轮环境观测 Loss Mask 与奖励刷分治理的一手实验账本。",
+                after: "GDPO 分维组内标准化 + 单测通过门控消除弃答刷分，pass@1 由 34.2% 提升至 41.6%。",
+                explanation: "双导师协助完成完整对比实验曲线与三轮追问复盘。"
+              }
+            ],
+            topicKeys: ["GRPO", "GDPO", "Agent Harness", "vLLM", "pass@k", "消融实验"]
+          }
+        ];
+      }
+
+      return [
+        {
+          id: "m2v1_sra_1",
+          isMentoringSample: true,
+          title: "【2v1 陪跑实战课题样板】信息流精排 RankMixer 特征交叉与 TWIN 万级长序列压测",
+          orgAndTime: "跃维 2v1 算法导师带教实战 · Prism 工业级推荐底座｜8 周完整消融与压测",
+          locked: false,
+          originalText: "（2v1 陪跑前空白/仅单段课堂实验）导师带教基于亿级公开推荐日志复现 RankMixer 无参数交叉、TWIN 同构长序列检索与多目标校准。",
+          revisedBullets: [
+            "高算力特征交叉升级：针对精排 DCN-v2 访存碎片导致 GPU MFU 仅 9.2% 的瓶颈，重构为多头无参数 Token Mixing 的 RankMixer 结构，离线 GAUC 独立提升 +0.18%，推理 MFU 升至 41.5%。",
+            "同构万级长序列检索：引入 TWIN 两阶段长序列框架，使前置 GSU 复用与精排 ESU 严格同构的线性投影目标注意力，从 10^4 历史行为筛 Top-100，GAUC 再增 +0.13%。",
+            "延迟压测与校准闭环：通过高频查询键向量近线缓存将端到端精排 P95 耗时控制在 18.2ms；针对 1:4 负采样实施 Log-Odds 先验修正，使线上预估 PCOC 稳定在 0.99~1.01。"
+          ],
+          edits: [
+            {
+              before: "（陪跑前：仅有一段 MovieLens 课堂大作业，简历下半页空缺无法通过大厂初筛）",
+              diagnosis: "搜广推核心岗初筛要求具备现代特征交叉、长序列建模与延迟/校准工程闭环的完整项目支撑。",
+              after: "RankMixer 提升推理 MFU 至 41.5%（GAUC +0.18%），配合 TWIN 万级序列检索（GAUC +0.13%）并将 P95 压在 18.2ms 内。",
+              explanation: "由一线推荐算法导师手把手带跑通单变量消融表与耗时剖析，规划导师打磨落纸。"
+            }
+          ],
+          topicKeys: ["DCN-v2", "RankMixer", "TWIN", "GAUC", "PCOC", "MFU", "P95", "消融实验"]
+        },
+        {
+          id: "m2v1_sra_2",
+          isMentoringSample: true,
+          title: "【2v1 陪跑实战课题样板】双塔向量召回 logQ 采样纠偏与 HNSW 线上索引调优",
+          orgAndTime: "跃维 2v1 算法导师带教实战 · 亿级向量检索课题｜6 周可复现代码与账本",
+          locked: false,
+          originalText: "（2v1 陪跑新增课题）导师带教完成批内负采样频率纠偏、半困难负样本混训与 Faiss HNSW 检索延迟折中实验。",
+          revisedBullets: [
+            "批内采样偏置消除：针对双塔 InfoNCE 批内负采样对头部热门物料的过度惩罚，引入曝光概率对数修正项（logQ 纠偏，温度 τ=0.07），中长尾腰部物料召回占比提升 +6.4%。",
+            "半困难负样本配比消融：固定随机批内负例为主干，按 4:1 混入粗排 101~300 位半困难负样本并剔除前 20 位疑似漏标正例防假阴性塌缩，离线全站 Recall@100 提升 +3.6%。",
+            "向量索引精度延迟折中：对比 Faiss IVF-PQ 与 HNSW（M=32）在千万级物料库上的召回损耗，采用高低活分档动态 efSearch 策略，将检索 P99 耗时严格压在 6.5ms 内。"
+          ],
+          edits: [
+            {
+              before: "（陪跑前：无向量召回与近似最近邻索引压测经验）",
+              diagnosis: "召回 + 精排双链路组合能让搜广推简历立住系统全局观，大幅拓宽可投递岗位面。",
+              after: "logQ 纠偏 + 4:1 粗排半困难负样本混训使 Recall@100 提升 +3.6%，HNSW 分档 efSearch 严控 P99 6.5ms。",
+              explanation: "补齐召回侧核心考点与压测数据，与精排课题构成完整搜广推一页纸作品集。"
+            }
+          ],
+          topicKeys: ["双塔召回", "logQ 纠偏", "Faiss IVF", "HNSW", "P95", "消融实验"]
+        }
+      ];
+    }
+
+    function applyMentoringBlueprintToPaper(optionalTrack) {
+      closeMentoring2v1Modal();
+      var cand = getCurrentCandidate();
+      if (!cand) return;
+      var track = optionalTrack || state.mentoringPreviewTrack || detectDefaultMentoringTrack(cand);
+      state.mentoringPreviewTrack = track;
+      var beforePct = estimateCandidateA4Usage(cand, "current").pct;
+
+      cand.projects = (cand.projects || []).filter(function(pr) { return !pr.isMentoringSample; });
+      var blueprints = buildMentoringSampleProjects(track);
+      var baseLen = cand.projects.length;
+      var addedProjects = blueprints.map(function(bp, i) {
+        return normalizeProject(bp, baseLen + i);
+      });
+      cand.projects = cand.projects.concat(addedProjects);
+
+      if (cand.profile && (!cand.profile.skillsLine || cand.profile.skillsLine.trim().length < 65)) {
+        if (!cand._preMentoringSkillsLine) cand._preMentoringSkillsLine = cand.profile.skillsLine || "";
+        var skillMap = {
+          sra: "工程与框架：熟练掌握 Python / C++ / PyTorch / SQL，熟悉 Faiss / HNSW 向量索引压测、分布式特征工程与在线延迟剖析\n推荐核心栈：深入掌握 DIN / DCN-v2 / RankMixer 特征交叉、TWIN 万级长序列检索、双塔 logQ 采样纠偏与多目标概率校准",
+          llm: "系统与推理工程：熟练掌握 Python / C++ / PyTorch / CUDA 基础，熟悉 vLLM PagedAttention、算子耗时剖析与 KV 显存账本核算\n大模型加速栈：深入理解 MLA 低秩潜向量压缩与矩阵吸收、Eagle 无损投机采样、Chunked Prefill 调度及 W8A8 / FP8 量化校准",
+          agent: "系统与推理工程：熟练掌握 Python / Go / PyTorch / Docker，熟悉 vLLM 异步推理服务、禁外网容器隔离与 MCP 工具协议网关\nAgent 与对齐栈：深入掌握 Agent Harness 只追加前缀缓存治理、SWE-bench pass@k / pass^k 评测及多轮沙箱 GRPO / GDPO 后训练"
+        };
+        cand.profile.skillsLine = skillMap[track] || skillMap.sra;
+      }
+
+      state.activeView = "resume";
+      state.resumeSubTab = "projects";
+      state._userForcedProjectsTab = true;
+      state.a4ViewMode = "highlight";
+      state.liveFocusTarget = {
+        type: "project",
+        projId: addedProjects[0] ? addedProjects[0].id : "",
+        bulletIdx: -1,
+        ts: Date.now()
+      };
+      state.lastLiveEditLabel = "已填入 2v1 陪跑课题样板，实时展示补齐项目后整页效果";
+      markCandidateDirty(cand.id);
+      syncUrlParams();
+      scheduleSaveDraft(true);
+      renderAll();
+      var afterPct = estimateCandidateA4Usage(cand, "current").pct;
+      showToast("已在右侧白纸实时展示加入 2v1 陪跑项目后的整页效果（页幅 " + beforePct + "% → " + afterPct + "%）");
+    }
+
+    function removeMentoringSampleProjects() {
+      var cand = getCurrentCandidate();
+      if (!cand) return;
+      cand.projects = (cand.projects || []).filter(function(pr) { return !pr.isMentoringSample; });
+      if (cand._preMentoringSkillsLine !== undefined) {
+        cand.profile.skillsLine = cand._preMentoringSkillsLine;
+        delete cand._preMentoringSkillsLine;
+      }
+      state.liveFocusTarget = null;
+      state.lastLiveEditLabel = "已撤回 2v1 陪跑预览样板";
+      markCandidateDirty(cand.id);
+      scheduleSaveDraft(true);
+      renderAll();
+      showToast("已撤回 2v1 陪跑预览样板，恢复你的原始简历");
+    }
+
+    function copyMentoringConsultBrief() {
+      var cand = getCurrentCandidate();
+      var realProjects = (cand.projects || []).filter(function(p) { return !p.isMentoringSample; });
+      var a4 = estimateCandidateA4Usage(cand, "current");
+      var trackNames = {
+        sra: "搜广推精排与召回方向",
+        llm: "大模型推理加速方向",
+        agent: "Agent Harness 与强化学习方向"
+      };
+      var tr = state.mentoringPreviewTrack || detectDefaultMentoringTrack(cand);
+      var brief = [
+        "【小钻工作台 · 跃维 2v1 陪跑项目扩充诊断单】",
+        "候选人：" + ((cand.profile && cand.profile.name) || "同学") + "（" + ((cand.profile && cand.profile.school) || "在读") + "）",
+        "求职方向：" + ((cand.profile && cand.profile.targetTitle) || "算法工程师"),
+        "当前简历诊断：情况② 简历缺少核心项目（现有 " + realProjects.length + " 段经历，仅占 A4 一页纸约 " + a4.pct + "%）",
+        "意向陪跑课题方向：" + (trackNames[tr] || trackNames.sra),
+        "核心诉求：希望参与跃维 2v1 双导师陪跑，亲手跑通并沉淀 1~2 段含完整消融实验、延迟/显存压测账本与可查代码的工业级项目，撑满一页纸简历并备战技术深挖。"
+      ].join("\n");
+      copyTextToClipboard(brief, "已复制简历诊断摘要，可直接发给跃维 2v1 陪跑顾问老师规划课题");
     }
 
     /* 可选附加模块（论文与专利 / 竞赛获奖与开源）折叠与示例填入 */
@@ -7321,6 +8835,7 @@
           closeVersionDropdown();
           if (state.mobileA4ModalOpen) closeMobileA4Modal();
           closeApiModal();
+          closeMentoring2v1Modal();
         }
       });
 
