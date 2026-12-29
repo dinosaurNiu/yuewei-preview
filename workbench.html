@@ -5187,32 +5187,32 @@
           '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">' +
             '<div style="font-size:13px;color:var(--ink2);">' +
               '<strong style="color:var(--ink);">分步构建与精修</strong>' +
-              ' <span style="color:var(--muted);font-size:12.2px;">· 每步只填一块内容，右侧 A4 一页纸实时同步生长（点击步骤可自由切换）</span>' +
+              ' <span style="color:var(--muted);font-size:12.2px;">· 一步填一块，右侧 A4 白纸实时同步生长</span>' +
             '</div>' +
             '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
               '<button type="button" class="btn ' + (state.showQuickUploadDrawer ? 'btn-subtle' : 'btn-outline') + ' btn-sm" onclick="toggleQuickUploadDrawer()">' +
                 (state.showQuickUploadDrawer ? '收起导入面板 ▲' : '📄 已有现成简历？上传/粘贴导入 ▾') +
               '</button>' +
               (isCompletelyBlank
-                ? '<button type="button" class="btn btn-subtle btn-sm" onclick="selectCandidateFromMenu(\'rec_rankmixer\')">✨ 载入「林知夏」标杆示例</button>'
+                ? '<button type="button" class="btn btn-subtle btn-sm" onclick="selectCandidateFromMenu(\'rec_rankmixer\')">✨ 看标杆示例</button>'
                 : '') +
             '</div>' +
           '</div>' +
           '<div class="wiz-step-row" role="tablist" aria-label="简历分步创建与精修向导">' +
             '<button type="button" class="wiz-step-btn' + (curStep === 1 ? ' active' : (step1Done ? ' done' : '')) + '" onclick="goToWizardStep(1)">' +
-              '<span>① 基本信息与教育</span>' +
+              '<span style="white-space:nowrap;">① 基本与教育</span>' +
               '<span id="wizStep1SubText" class="wiz-step-sub">' + (step1Done ? '✓ 已填' : '第 1 步') + '</span>' +
             '</button>' +
             '<button type="button" class="wiz-step-btn' + (curStep === 2 ? ' active' : (step2Done ? ' done' : '')) + '" onclick="goToWizardStep(2)">' +
-              '<span>② 项目与实习经历</span>' +
+              '<span style="white-space:nowrap;">② 项目与实习</span>' +
               '<span id="wizStep2SubText" class="wiz-step-sub">' + (step2Done ? ('✓ ' + cand.projects.length + ' 段') : '第 2 步') + '</span>' +
             '</button>' +
             '<button type="button" class="wiz-step-btn' + (curStep === 3 ? ' active' : (step3Done ? ' done' : '')) + '" onclick="goToWizardStep(3)">' +
-              '<span>③ 技能与论文获奖</span>' +
+              '<span style="white-space:nowrap;">③ 技能与获奖</span>' +
               '<span id="wizStep3SubText" class="wiz-step-sub">' + (step3Done ? '✓ 已填' : '第 3 步') + '</span>' +
             '</button>' +
             '<button type="button" class="wiz-step-btn' + (curStep === 4 ? ' active' : '') + '" onclick="goToWizardStep(4)">' +
-              '<span>④ AI 与课件精修</span>' +
+              '<span style="white-space:nowrap;">④ AI 课件精修</span>' +
               '<span class="wiz-step-sub">' + (step2Done ? '智能诊断' : '第 4 步') + '</span>' +
             '</button>' +
           '</div>' +
