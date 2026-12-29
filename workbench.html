@@ -2384,15 +2384,16 @@
         },
         custom: {
           id: "custom",
-          tabLabel: "粘贴或上传我的简历",
+          tabLabel: "我的简历（上传或从零生成）",
           defaultJdId: "sra_rank",
           profile: {
-            name: "我的简历",
-            school: "某高校 · 计算机相关专业硕士（2024.09 - 2027.06）",
-            phone: "139-0000-0000",
-            email: "candidate@example.com",
-            targetTitle: "算法工程师（搜广推 / 大模型方向）",
-            skillsLine: "熟悉 Python、PyTorch、C++；了解深度学习推荐系统与大模型推理优化常用工具。"
+            name: "",
+            school: "",
+            eduDetail: "",
+            phone: "",
+            email: "",
+            targetTitle: "推荐算法工程师",
+            skillsLine: ""
           },
           projects: []
         }
@@ -2577,7 +2578,7 @@
       return "today";
     }
 
-    var DEMO_SCHEMA_VER = 3;
+    var DEMO_SCHEMA_VER = 4;
 
     function normalizeCandidate(rawCand, fallbackId) {
       var c = cloneDeep(rawCand || {});
@@ -2585,13 +2586,14 @@
       c.tabLabel = c.tabLabel || c.label || c.id;
       c.defaultJdId = c.defaultJdId || c.defaultJd || "sra_rank";
       var p = c.profile || {};
+      var isCustomSlot = c.id === "custom";
       c.profile = {
-        name: p.name || "候选人",
+        name: isCustomSlot ? (typeof p.name === "string" ? p.name : "") : (p.name || "候选人"),
         school: p.school || p.edu || "",
         eduDetail: typeof p.eduDetail === "string" ? p.eduDetail : "",
         phone: p.phone || "",
         email: p.email || "",
-        targetTitle: p.targetTitle || p.role || "算法工程师",
+        targetTitle: p.targetTitle || p.role || (isCustomSlot ? "推荐算法工程师" : "算法工程师"),
         skillsLine: p.skillsLine || p.skills || "",
         publicationsText: typeof p.publicationsText === "string" ? p.publicationsText : "",
         honorsText: typeof p.honorsText === "string" ? p.honorsText : ""
@@ -2729,12 +2731,13 @@
        ------------------------------------------------------------------------- */
     var state = {
       activeView: "resume",           // "today" | "resume" | "interview" | "jobs"
-      resumeSubTab: "projects",       // "projects" (逐段精修) | "checkup" (全局体检与JD对标) | "import" (导入与个人信息)
+      resumeSubTab: "projects",       // "projects" (1. 简历创建与智能精修一体化) | "checkup" (2. 选岗与 JD 对标)
       interviewSubTab: "topics",      // "topics" (考点学习与算盘) | "questions" (项目追问与真题) | "summary" (口述稿与面试总结)
       demoDropdownOpen: false,
       versionDropdownOpen: false,
 
-      currentCandidateId: "rec_rankmixer",
+      currentCandidateId: "custom",   // 冷启动默认归位用户自己的简历槽位，不再先入为主硬塞假人
+      userHasCustomDraft: false,      // 用户是否已上传或生成个人草稿
       candidates: {},
       dirtyCandidates: {},
       resumeSnapshots: [],            // 本地多方向简历版本快照列表
@@ -2743,6 +2746,21 @@
       masteredTopics: {},
       practiceRecords: {},
       jobs: [],
+
+      // 一体化简历创建（上传 / 30 秒生成）与智能精修状态
+      resumeCreateMode: "upload",     // "upload" (上传/粘贴已有简历) | "generate" (30秒直接生成初稿)
+      openStarterDrawer: false,       // 已有简历时，顶部“重新上传/生成”面板展开开关
+      openProfileDrawer: false,       // 已有简历时，顶部“个人信息与教育背景”紧凑摘要展开开关
+      genDraft: {
+        track: "sra",                 // "sra" | "llm" | "agent"
+        expLevel: "multi",            // "multi" (2~3段经历梗概) | "single" (仅1段课堂实验) | "zero" (零项目基础)
+        items: [
+          { title: "", orgAndTime: "", summary: "" },
+          { title: "", orgAndTime: "", summary: "" }
+        ]
+      },
+      jdJobFilterTrack: "all",        // "all" | "sra" | "llm" | "agent" | "urgent"
+      jdJobSearchQuery: "",
 
       // 简历精修与右侧 A4 实时联动状态
       a4ViewMode: "highlight",        // "original" (原稿效果) | "highlight" (改动高亮) | "clean" (净版定稿)
@@ -2880,11 +2898,19 @@
             editedMap[cid] = state.candidates[cid];
           }
         });
+        var hasUserDraft = Boolean(
+          state.userHasCustomDraft ||
+          (state.candidates.custom && (
+            (state.candidates.custom.projects && state.candidates.custom.projects.length > 0) ||
+            (state.candidates.custom.profile && state.candidates.custom.profile.name && state.candidates.custom.profile.name.trim())
+          ))
+        );
         var payload = {
           demoSchemaVer: DEMO_SCHEMA_VER,
           hasRealData: hasExternalWorkbenchData(),
+          userHasCustomDraft: hasUserDraft,
           activeView: state.activeView,
-          resumeSubTab: state.resumeSubTab,
+          resumeSubTab: state.resumeSubTab === "checkup" ? "checkup" : "projects",
           interviewSubTab: state.interviewSubTab,
           currentCandidateId: state.currentCandidateId,
           editedCandidates: editedMap,
@@ -2927,26 +2953,32 @@
             var realNow = hasExternalWorkbenchData();
             var compatibleSource = (!realNow) || Boolean(saved.hasRealData);
             var sameDemoSchema = saved.demoSchemaVer === DEMO_SCHEMA_VER;
+            var hasValidCustomDraft = Boolean(saved.userHasCustomDraft && saved.editedCandidates && saved.editedCandidates.custom);
 
-            if (saved.activeView) {
-              if (saved.activeView === "checkup") {
-                state.activeView = "resume";
+            if (sameDemoSchema || hasValidCustomDraft) {
+              if (saved.activeView) {
+                if (saved.activeView === "checkup") {
+                  state.activeView = "resume";
+                  state.resumeSubTab = "checkup";
+                } else if (saved.activeView === "projects" || saved.activeView === "import") {
+                  state.activeView = "resume";
+                  state.resumeSubTab = "projects";
+                } else {
+                  state.activeView = normalizeViewName(saved.activeView);
+                }
+              }
+              if (saved.resumeSubTab === "checkup") {
                 state.resumeSubTab = "checkup";
-              } else if (saved.activeView === "projects") {
-                state.activeView = "resume";
-                state.resumeSubTab = "projects";
               } else {
-                state.activeView = normalizeViewName(saved.activeView);
+                state.resumeSubTab = "projects";
+              }
+              if (saved.currentCandidateId && state.candidates[saved.currentCandidateId]) {
+                state.currentCandidateId = sameDemoSchema ? saved.currentCandidateId : (hasValidCustomDraft ? "custom" : "custom");
               }
             }
-            if (saved.resumeSubTab && ["projects", "checkup", "import"].indexOf(saved.resumeSubTab) !== -1) {
-              state.resumeSubTab = saved.resumeSubTab;
-            }
+
             if (saved.interviewSubTab && ["topics", "questions", "summary"].indexOf(saved.interviewSubTab) !== -1) {
               state.interviewSubTab = saved.interviewSubTab;
-            }
-            if (saved.currentCandidateId && state.candidates[saved.currentCandidateId]) {
-              state.currentCandidateId = saved.currentCandidateId;
             }
             if (Array.isArray(saved.resumeSnapshots)) {
               state.resumeSnapshots = saved.resumeSnapshots;
@@ -2963,13 +2995,16 @@
             if (compatibleSource && sameDemoSchema && saved.editedCandidates && typeof saved.editedCandidates === "object") {
               Object.keys(saved.editedCandidates).forEach(function(cid) {
                 if (saved.editedCandidates[cid]) {
+                  if (cid === "custom" && !saved.userHasCustomDraft) return;
                   state.candidates[cid] = normalizeCandidate(saved.editedCandidates[cid], cid);
                   state.dirtyCandidates[cid] = true;
                 }
               });
-            } else if (saved.editedCandidates && saved.editedCandidates.custom) {
+              state.userHasCustomDraft = Boolean(saved.userHasCustomDraft);
+            } else if (hasValidCustomDraft) {
               state.candidates.custom = normalizeCandidate(saved.editedCandidates.custom, "custom");
               state.dirtyCandidates.custom = true;
+              state.userHasCustomDraft = true;
             }
             if (compatibleSource && Array.isArray(saved.jobs) && saved.jobs.length > 0) {
               var savedJobs = saved.jobs.map(normalizeJob);
@@ -3912,7 +3947,10 @@
       var thinDemoItemsHtml = buildMenuRows(thinDemoIds);
 
       var isCustom = state.currentCandidateId === "custom";
-      var triggerLabel = isCustom ? "我的简历" : "示例数据";
+      var isUninitializedCustom = isCustom && (!cand.projects || cand.projects.length === 0) && !(p.name && p.name.trim());
+      var triggerLabel = isCustom ? (isUninitializedCustom ? "示例数据" : "我的简历") : "示例数据";
+      var topbarCandName = isUninitializedCustom ? "我的简历" : (p.name || "我的简历");
+      var topbarCandRole = isUninitializedCustom ? "待上传或 30 秒生成初稿" : (p.targetTitle || "算法工程师");
 
       mount.innerHTML =
         '<div class="wb-topbar-left">' +
@@ -3922,8 +3960,8 @@
           '</a>' +
           '<span class="wb-top-sep"></span>' +
           '<div class="wb-cand-identity">' +
-            '<span class="wb-cand-name">' + escapeHtml(p.name || "候选人") + '</span>' +
-            '<span class="wb-cand-role">' + escapeHtml(p.targetTitle || "算法工程师") + '</span>' +
+            '<span class="wb-cand-name">' + escapeHtml(topbarCandName) + '</span>' +
+            '<span class="wb-cand-role">' + escapeHtml(topbarCandRole) + '</span>' +
           '</div>' +
         '</div>' +
 
@@ -3937,7 +3975,7 @@
             '</button>' +
             '<div id="wbDemoDropdownMenu" class="wb-demo-menu' + (state.demoDropdownOpen ? ' open' : '') + '">' +
               '<button type="button" class="wb-menu-item' + (isCustom ? ' active' : '') + '" onclick="selectCustomResumeFromMenu()">' +
-                '<span>✏️ 上传 / 粘贴我的简历</span>' +
+                '<span>✏️ 我的简历（上传或 30 秒生成）</span>' +
                 (isCustom ? '<span>✓</span>' : '') +
               '</button>' +
               '<div class="wb-menu-sep"></div>' +
@@ -3975,15 +4013,15 @@
       var mobMount = document.getElementById("wbMobileNavMount");
       var sum = computeWorkbenchSummary();
 
-      var resumeBadgeText = sum.totalProjects > 0 ? (sum.lockedCount + "/" + sum.totalProjects) : (sum.jdMatch.pct + "%");
+      var resumeBadgeText = sum.totalProjects > 0 ? (sum.lockedCount + "/" + sum.totalProjects) : "起步";
       var resumeBadgeCls = (sum.totalProjects > 0 && sum.lockedCount === sum.totalProjects) ? "wb-ink-badge ok" : "wb-ink-badge";
-      var interviewBadgeCls = sum.unmasteredTopics.length === 0 ? "wb-ink-badge ok" : "wb-ink-badge";
+      var interviewBadgeCls = (sum.totalProjects > 0 && sum.unmasteredTopics.length === 0) ? "wb-ink-badge ok" : "wb-ink-badge";
       var urgentCnt = sum.urgentTodoJobs.length;
       var jobsBadgeHtml = urgentCnt > 0
         ? '<span class="wb-ink-badge urgent">' + urgentCnt + ' 急</span>'
         : '<span class="wb-ink-badge">' + state.jobs.length + '</span>';
 
-      // 仅在「① 简历精修」激活时展开精简子锚点，保持侧栏干净清爽
+      // 仅在「① 简历精修」激活时展开顺向两阶段子锚点（1. 创建与智能精修 → 2. 选岗与 JD 对标）
       var resumeSubNavHtml = "";
       if (state.activeView === "resume") {
         var cnNums = ["一", "二", "三", "四", "五", "六"];
@@ -3994,24 +4032,28 @@
             ? '<span style="color:#6ee7b7;font-weight:800;">✓</span>'
             : '<span style="color:#d4a857;font-weight:800;">●</span>';
           return (
-            '<button type="button" class="wb-ink-subitem" onclick="focusProjectCard(\'' + escapeHtml(pr.id) + '\')">' +
+            '<button type="button" class="wb-ink-subitem" style="padding-left:18px;" onclick="focusProjectCard(\'' + escapeHtml(pr.id) + '\')">' +
               '<span class="sub-txt">项目' + numStr + (shortTitle ? (" · " + escapeHtml(shortTitle)) : "") + '</span>' +
               mark +
             '</button>'
           );
         }).join("");
 
+        var profileSubLink = sum.totalProjects > 0
+          ? '<button type="button" class="wb-ink-subitem" style="padding-left:18px;" onclick="focusProfileOrSkillsSection(\'profile\')">' +
+              '<span class="sub-txt">抬头与技能信息</span>' +
+            '</button>'
+          : '';
+
         resumeSubNavHtml =
           '<div class="wb-ink-sublist">' +
-            '<button type="button" class="wb-ink-subitem' + (state.resumeSubTab === "projects" ? " active" : "") + '" onclick="switchResumeSubTab(\'projects\')">' +
-              '<span class="sub-txt">项目逐段精修</span><span>' + sum.totalProjects + '</span>' +
+            '<button type="button" class="wb-ink-subitem' + (state.resumeSubTab !== "checkup" ? " active" : "") + '" onclick="switchResumeSubTab(\'projects\')">' +
+              '<span class="sub-txt">1. 创建与智能精修</span><span>' + (sum.totalProjects > 0 ? sum.totalProjects : "起步") + '</span>' +
             '</button>' +
+            profileSubLink +
             projLinks +
             '<button type="button" class="wb-ink-subitem' + (state.resumeSubTab === "checkup" ? " active" : "") + '" onclick="switchResumeSubTab(\'checkup\')">' +
-              '<span class="sub-txt">全局体检与 JD 对标</span><span>' + sum.jdMatch.pct + '%</span>' +
-            '</button>' +
-            '<button type="button" class="wb-ink-subitem' + (state.resumeSubTab === "import" ? " active" : "") + '" onclick="switchResumeSubTab(\'import\')">' +
-              '<span class="sub-txt">导入与个人信息</span>' +
+              '<span class="sub-txt">2. 选岗与 JD 对标</span><span>' + (sum.totalProjects > 0 ? (sum.jdMatch.pct + '%') : '待选') + '</span>' +
             '</button>' +
           '</div>';
       }
@@ -4042,9 +4084,9 @@
           '</button>' +
 
           '<div class="wb-sidebar-foot">' +
-            '<div>① 体检改好简历定稿一页纸</div>' +
-            '<div>② 学透关联考点与面试总结</div>' +
-            '<div>③ 按岗位定制导出投递</div>' +
+            '<div>① 上传或生成并精修一页纸</div>' +
+            '<div>② 选岗做 JD 对标与面试深挖</div>' +
+            '<div>③ 导出专属版本跟踪投递</div>' +
           '</div>';
       }
 
@@ -4100,10 +4142,13 @@
         todoRows.push(
           '<div class="flush-row">' +
             '<div style="flex:1;min-width:200px;">' +
-              '<div style="font-weight:750;font-size:13.8px;color:var(--ink);">上传或粘贴你的原始简历</div>' +
-              '<div style="font-size:12.6px;color:var(--muted);">自动拆分为项目卡片，同步执行四项结构体检与 A4 一页纸排版。</div>' +
+              '<div style="font-weight:750;font-size:13.8px;color:var(--ink);">第一步：上传已有简历，或 30 秒从零生成一页纸初稿</div>' +
+              '<div style="font-size:12.6px;color:var(--muted);">上传后自动拆解项目并叠加 AI + Prism 课件智能精修；还没写过简历可按方向一键生成初稿。</div>' +
             '</div>' +
-            '<button type="button" class="btn btn-primary btn-sm" onclick="openResumeAtSubTab(\'import\')">去导入简历 →</button>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+              '<button type="button" class="btn btn-primary btn-sm" onclick="openStarterInMode(\'upload\')">📄 上传 / 粘贴简历 →</button>' +
+              '<button type="button" class="btn btn-subtle btn-sm" onclick="openStarterInMode(\'generate\')">✨ 30 秒生成初稿 →</button>' +
+            '</div>' +
           '</div>'
         );
       } else if (ufToday.caseType === "lack_projects") {
@@ -4418,28 +4463,41 @@
         : '<li>' + escapeHtml("请补充编程语言、深度学习框架与方向核心技术栈") + '</li>';
 
       var headSpot = !isPrintClean && isLiveFocusActive("profile", "head");
-      var showUnderfillOnPaper = !isPrintClean && mode !== "clean";
+      var hasAnyProjects = (cand.projects && cand.projects.length > 0);
+      var showUnderfillOnPaper = !isPrintClean && mode !== "clean" && hasAnyProjects;
+
+      var emptyPaperBodyHtml = !isPrintClean
+        ? '<div style="margin:18px 0;padding:24px 20px;border:1.5px dashed #d6c8ad;border-radius:8px;background:#fcfaf5;color:#4a4335;line-height:1.7;">' +
+            '<div style="font-size:14.2px;font-weight:800;color:#221f1a;margin-bottom:6px;">📄 你的 A4 一页纸实时画布已就绪</div>' +
+            '<div style="font-size:12.6px;">' +
+              '• <strong>已有现成简历</strong>：在左侧拖拽上传或粘贴全文，系统将自动拆分为项目卡片并排入此页；<br/>' +
+              '• <strong>还没有写过简历</strong>：在左侧切换至「✨ 零基础 30 秒直接生成初稿」，选定方向并填写姓名与经历梗概，即可一键生成规范一页纸骨架。' +
+            '</div>' +
+          '</div>'
+        : '<div style="color:#6e727c;font-size:12.5px;padding:8px 0;">（暂无项目经历）</div>';
 
       return (
         '<div class="a4-paper-sheet density-' + escapeHtml(density) + '">' +
-          (!isPrintClean && isOrigMode
+          (!isPrintClean && isOrigMode && hasAnyProjects
             ? '<div class="a4-orig-watermark">原稿直排对照 · 占一页纸 ' + a4Usage.pct + '%</div>'
             : '') +
           '<div class="a4-resume-content-flow">' +
             '<div class="a4-p-head' + (headSpot ? ' a4-live-spot' : '') + '">' +
               '<div>' +
-                '<div class="a4-p-name">' + escapeHtml(p.name || "候选人姓名") + '</div>' +
+                '<div class="a4-p-name">' + escapeHtml(p.name || "你的姓名") + '</div>' +
                 '<div class="a4-p-target">求职意向：' + escapeHtml(p.targetTitle || "算法工程师") + '</div>' +
               '</div>' +
               '<div class="a4-p-contact">' +
-                escapeHtml(p.phone || "") + (p.phone && p.email ? "  |  " : "") + escapeHtml(p.email || "") +
+                ((p.phone || p.email)
+                  ? (escapeHtml(p.phone || "") + (p.phone && p.email ? "  |  " : "") + escapeHtml(p.email || ""))
+                  : '<span style="color:#8b909c;">手机号  |  邮箱（左侧填写实时同步）</span>') +
               '</div>' +
             '</div>' +
 
             '<div class="a4-p-sec">' +
               '<div class="a4-p-sec-title">教育背景</div>' +
               '<div class="a4-p-row">' +
-                '<span>' + escapeHtml(schoolLeft || "请填写学校与专业") + '</span>' +
+                '<span>' + escapeHtml(schoolLeft || "学校名称 · 专业与学位（左侧填写实时同步）") + '</span>' +
                 '<span class="a4-p-time">' + escapeHtml(schoolRight) + '</span>' +
               '</div>' +
               eduDetailHtml +
@@ -4447,7 +4505,7 @@
 
             '<div class="a4-p-sec">' +
               '<div class="a4-p-sec-title">项目与实习经历</div>' +
-              (projectsHtml || '<div style="color:#6e727c;font-size:12.5px;padding:8px 0;">（暂无项目条目，可在左侧新增或粘贴整份简历自动拆分）</div>') +
+              (projectsHtml || emptyPaperBodyHtml) +
             '</div>' +
 
             publicationsSecHtml +
@@ -4541,6 +4599,13 @@
     }
 
     function buildA4EffectBarInnerHtml(cand) {
+      if (!cand || !cand.projects || cand.projects.length === 0) {
+        return (
+          '<div class="a4-effect-row">' +
+            '<span style="color:var(--ink2);">← 左侧上传已有简历或 30 秒生成初稿后，此处将<strong>实时对比每次改动的页幅、量化句与耗时边界增幅</strong></span>' +
+          '</div>'
+        );
+      }
       var eff = computeLiveEffectComparison(cand);
       var isOrig = state.a4ViewMode === "original";
       var origW = Math.min(100, Math.max(12, eff.origPct));
@@ -4581,18 +4646,19 @@
       return (
         '<div class="health-pills">' +
           '<span style="font-size:12px;font-weight:750;color:var(--muted);margin-right:2px;">实时体检：</span>' +
-          '<button type="button" class="health-pill ' + jdCls + '" onclick="switchResumeSubTab(\'checkup\')" title="点击查看 JD 匹配详情">JD 匹配 ' + sum.jdMatch.pct + '%</button>' +
           '<button type="button" class="health-pill ' + report.pageCheck.status + '" onclick="switchResumeSubTab(\'checkup\')">' + escapeHtml(report.pageCheck.shortPill) + '</button>' +
           quickCompactBtn +
           '<button type="button" class="health-pill ' + report.quantCheck.status + '" onclick="switchResumeSubTab(\'checkup\')">' + escapeHtml(report.quantCheck.shortPill) + '</button>' +
           '<button type="button" class="health-pill ' + report.causalCheck.status + '" onclick="switchResumeSubTab(\'checkup\')">' + escapeHtml(report.causalCheck.shortPill) + '</button>' +
+          '<button type="button" class="health-pill ' + jdCls + '" onclick="switchResumeSubTab(\'checkup\')" title="主简历改好后点击选岗与 JD 对标">JD 匹配 ' + sum.jdMatch.pct + '%</button>' +
         '</div>' +
-        '<button type="button" class="proj-jump-link" style="font-size:12px;" onclick="switchResumeSubTab(\'checkup\')">展开体检报告 ▾</button>'
+        '<button type="button" class="proj-jump-link" style="font-size:12px;" onclick="switchResumeSubTab(\'checkup\')">去 2. 选岗与 JD 对标 →</button>'
       );
     }
 
     function refreshA4PreviewOnly() {
       var cand = getCurrentCandidate();
+      var hasProjects = Boolean(cand && cand.projects && cand.projects.length > 0);
       var curMode = state.a4ViewMode || "highlight";
       var isOrigMode = curMode === "original";
       var a4ForMode = estimateCandidateA4Usage(cand, isOrigMode ? "original" : "current");
@@ -4601,7 +4667,7 @@
       var liveMount = document.getElementById("a4LivePreviewMount");
       if (liveMount) {
         liveMount.innerHTML = screenPaperHtml;
-        if (capturePhysicalHeightFromMount(liveMount, cand, isOrigMode)) {
+        if (hasProjects && capturePhysicalHeightFromMount(liveMount, cand, isOrigMode)) {
           a4ForMode = estimateCandidateA4Usage(cand, isOrigMode ? "original" : "current");
           screenPaperHtml = buildA4ResumeInnerHtml(cand, a4ForMode, curMode);
           liveMount.innerHTML = screenPaperHtml;
@@ -4611,7 +4677,7 @@
       var inlMount = document.getElementById("a4MobileInlineMount");
       if (inlMount && state.mobileInlinePreviewOpen) {
         inlMount.innerHTML = screenPaperHtml;
-        if (!liveMount || !liveMount.offsetParent) {
+        if (hasProjects && (!liveMount || !liveMount.offsetParent)) {
           capturePhysicalHeightFromMount(inlMount, cand, isOrigMode);
         }
       }
@@ -4619,7 +4685,7 @@
       var mobMount = document.getElementById("a4MobilePaperMount");
       if (mobMount) {
         mobMount.innerHTML = screenPaperHtml;
-        if (state.mobileA4ModalOpen) {
+        if (hasProjects && state.mobileA4ModalOpen) {
           capturePhysicalHeightFromMount(mobMount, cand, isOrigMode);
         }
       }
@@ -4635,8 +4701,8 @@
       syncMobileModalDensityUi();
 
       var a4 = estimateCandidateA4Usage(cand, "current");
-      var finalOver = a4.isOver;
-      var isUnder = !finalOver && a4.underfill && a4.underfill.caseType !== "none";
+      var finalOver = hasProjects && a4.isOver;
+      var isUnder = hasProjects && !finalOver && a4.underfill && a4.underfill.caseType !== "none";
 
       var effBar = document.getElementById("a4EffectBarMount");
       if (effBar) effBar.innerHTML = buildA4EffectBarInnerHtml(cand);
@@ -4644,34 +4710,38 @@
       if (mobEffBar) mobEffBar.innerHTML = buildA4EffectBarInnerHtml(cand);
 
       var healthMount = document.getElementById("liveHealthStripMount");
-      if (healthMount && state.activeView === "resume" && state.resumeSubTab === "projects") {
+      if (healthMount && hasProjects && state.activeView === "resume" && state.resumeSubTab !== "checkup") {
         var sumNow = computeWorkbenchSummary();
         var repNow = runMillisecondResumeCheckup(cand);
         healthMount.innerHTML = buildLiveHealthStripInnerHtml(cand, sumNow, repNow);
       }
 
-      var statusText = finalOver
-        ? ("⚠️ 超页风险 · " + a4.pct + "%")
-        : (isUnder
-            ? ((a4.underfill.caseType === "lack_projects" ? "缺项目 · " : "细节待展 · ") + a4.pct + "%")
-            : ("一页饱满 · " + a4.pct + "%"));
-      var badgeCls = finalOver ? "wb-badge urgent" : (isUnder ? "wb-badge gold" : "wb-badge ok");
+      var statusText = !hasProjects
+        ? "待创建初稿"
+        : (finalOver
+            ? ("⚠️ 超页风险 · " + a4.pct + "%")
+            : (isUnder
+                ? ((a4.underfill.caseType === "lack_projects" ? "缺项目 · " : "细节待展 · ") + a4.pct + "%")
+                : ("一页饱满 · " + a4.pct + "%")));
+      var badgeCls = !hasProjects
+        ? "wb-badge"
+        : (finalOver ? "wb-badge urgent" : (isUnder ? "wb-badge gold" : "wb-badge ok"));
 
       var badgeEl = document.getElementById("a4FitStatusBadge");
       if (badgeEl) {
         badgeEl.className = badgeCls;
-        badgeEl.textContent = isOrigMode ? ("原稿对照 · " + a4ForMode.pct + "%") : statusText;
+        badgeEl.textContent = (hasProjects && isOrigMode) ? ("原稿对照 · " + a4ForMode.pct + "%") : statusText;
       }
 
       var fabBadge = document.getElementById("mobileA4FabBadge");
       if (fabBadge) {
-        fabBadge.textContent = finalOver ? "⚠️ 超页风险" : ("页幅 " + a4.pct + "%");
+        fabBadge.textContent = !hasProjects ? "待创建" : (finalOver ? "⚠️ 超页风险" : ("页幅 " + a4.pct + "%"));
       }
 
       var modalBadge = document.getElementById("mobileModalFitBadge");
       if (modalBadge) {
-        modalBadge.className = finalOver ? "wb-ink-badge urgent" : (isUnder ? "wb-ink-badge" : "wb-ink-badge ok");
-        modalBadge.textContent = isOrigMode ? ("原稿 · " + a4ForMode.pct + "%") : statusText;
+        modalBadge.className = !hasProjects ? "wb-ink-badge" : (finalOver ? "wb-ink-badge urgent" : (isUnder ? "wb-ink-badge" : "wb-ink-badge ok"));
+        modalBadge.textContent = (hasProjects && isOrigMode) ? ("原稿 · " + a4ForMode.pct + "%") : statusText;
       }
     }
 
@@ -4804,7 +4874,7 @@
     }
 
     /* -------------------------------------------------------------------------
-       7. 视图 ①：简历精修（体检 + 项目逐段精修一体化 + 右侧 794px 真实 A4 纸）
+       7. 视图 ①：简历精修（顺向两步流：1. 简历创建与智能精修 → 2. 选岗与 JD 对标）
        ------------------------------------------------------------------------- */
     function renderResumeView() {
       var el = document.getElementById("view_resume");
@@ -4815,48 +4885,49 @@
       var a4 = report.a4;
       var curDensity = cand.a4Density || "standard";
       var curMode = state.a4ViewMode || "highlight";
+      var hasProjects = cand.projects.length > 0;
 
-      var activeTab = state.resumeSubTab;
-      if (cand.projects.length === 0 && activeTab === "projects" && !state._userForcedProjectsTab) {
-        activeTab = "import";
-        state.resumeSubTab = "import";
+      if (state.resumeSubTab === "import") {
+        state.resumeSubTab = "projects";
+        if (hasProjects) state.openStarterDrawer = true;
       }
+      var activeTab = state.resumeSubTab === "checkup" ? "checkup" : "projects";
+      state.resumeSubTab = activeTab;
 
       var customJobBannerHtml = "";
-      if (cand.customJobBanner) {
+      if (cand.customJobBanner && hasProjects) {
         var snapSuggestedName = cand.customJobBanner.company + "定制版";
         customJobBannerHtml =
           '<div class="health-strip" style="background:var(--gold-bg);border-color:var(--gold-line);">' +
             '<div style="font-size:13px;color:var(--ink);">' +
-              '<strong>定向微调岗位：</strong>' + escapeHtml(cand.customJobBanner.title) +
+              '<strong>当前定向对标岗位：</strong>' + escapeHtml(cand.customJobBanner.title) +
               '（匹配度 <strong>' + sum.jdMatch.pct + '%</strong>' +
               (sum.jdMatch.missing.length > 0 ? (' · 待关注：' + escapeHtml(sum.jdMatch.missing.slice(0, 4).join("、"))) : ' · 核心词已全覆盖') + '）' +
             '</div>' +
             '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
+              (activeTab === "checkup"
+                ? '<button type="button" class="btn btn-outline btn-sm" onclick="switchResumeSubTab(\'projects\', true)">← 回第 1 步微调句子</button>'
+                : '<button type="button" class="btn btn-outline btn-sm" onclick="switchResumeSubTab(\'checkup\')">看 JD 缺漏词详情</button>') +
               '<button type="button" class="btn btn-outline btn-sm" onclick="saveNewResumeSnapshot(\'' + escapeHtml(snapSuggestedName) + '\')">+ 存为该岗快照</button>' +
-              '<button type="button" class="btn btn-outline btn-sm" onclick="switchResumeSubTab(\'checkup\')">看 JD 详情</button>' +
               '<button type="button" class="btn btn-primary btn-sm" onclick="exportCleanA4Pdf()">导出该岗 PDF</button>' +
               '<button type="button" class="btn btn-outline btn-sm" onclick="clearCustomJobBanner()">✕</button>' +
             '</div>' +
           '</div>';
       }
 
-      var leftBodyHtml = "";
-      if (activeTab === "projects") {
-        leftBodyHtml = renderResumeProjectsSegmentHtml(cand, sum, report);
-      } else if (activeTab === "checkup") {
-        leftBodyHtml = renderResumeCheckupSegmentHtml(cand, sum, report);
-      } else {
-        leftBodyHtml = renderResumeImportSegmentHtml(cand);
-      }
+      var leftBodyHtml = activeTab === "checkup"
+        ? renderResumeCheckupSegmentHtml(cand, sum, report)
+        : renderResumeProjectsSegmentHtml(cand, sum, report);
 
       var splitCls = "resume-split-layout" + (state.previewCollapsed ? " preview-collapsed" : "");
-      var isUnder = !a4.isOver && a4.underfill && a4.underfill.caseType !== "none";
-      var a4BadgeHtml = a4.isOver
-        ? '<span id="a4FitStatusBadge" class="wb-badge urgent">⚠️ 超页风险 · ' + a4.pct + '%</span>'
-        : (isUnder
-            ? '<span id="a4FitStatusBadge" class="wb-badge gold">' + (a4.underfill.caseType === "lack_projects" ? "缺项目" : "细节待展") + ' · ' + a4.pct + '%</span>'
-            : '<span id="a4FitStatusBadge" class="wb-badge ok">一页饱满 · ' + a4.pct + '%</span>');
+      var isUnder = hasProjects && !a4.isOver && a4.underfill && a4.underfill.caseType !== "none";
+      var a4BadgeHtml = !hasProjects
+        ? '<span id="a4FitStatusBadge" class="wb-badge">待创建初稿</span>'
+        : (a4.isOver
+            ? '<span id="a4FitStatusBadge" class="wb-badge urgent">⚠️ 超页风险 · ' + a4.pct + '%</span>'
+            : (isUnder
+                ? '<span id="a4FitStatusBadge" class="wb-badge gold">' + (a4.underfill.caseType === "lack_projects" ? "缺项目" : "细节待展") + ' · ' + a4.pct + '%</span>'
+                : '<span id="a4FitStatusBadge" class="wb-badge ok">一页饱满 · ' + a4.pct + '%</span>'));
 
       var viewModePillsHtml =
         '<div class="a4-density-pills" role="group" aria-label="A4 实时改动效果对比">' +
@@ -4882,19 +4953,30 @@
           '</div>' +
         '</div>';
 
+      var primaryStepCtaHtml = !hasProjects
+        ? '<button type="button" class="btn btn-subtle btn-sm" onclick="selectCandidateFromMenu(\'rec_rankmixer\')">✨ 先看标杆示例 →</button>'
+        : (activeTab === "projects"
+            ? '<button type="button" class="btn btn-primary btn-sm" onclick="switchResumeSubTab(\'checkup\')">下一步：2. 选岗与 JD 对标 →</button>'
+            : '<button type="button" class="btn btn-primary btn-sm" onclick="switchView(\'interview\')">下一步：② 考点与面试 →</button>');
+
       el.innerHTML =
         '<div class="view-hd">' +
-          '<div class="seg-tabs" role="tablist" aria-label="简历修改子模块">' +
-            '<button type="button" class="seg-btn' + (activeTab === "projects" ? " active" : "") + '" onclick="switchResumeSubTab(\'projects\', true)">项目逐段精修 (' + cand.projects.length + ')</button>' +
-            '<button type="button" class="seg-btn' + (activeTab === "checkup" ? " active" : "") + '" onclick="switchResumeSubTab(\'checkup\')">全局体检与 JD 对标 (' + sum.jdMatch.pct + '%)</button>' +
-            '<button type="button" class="seg-btn' + (activeTab === "import" ? " active" : "") + '" onclick="switchResumeSubTab(\'import\')">导入与个人信息</button>' +
+          '<div class="seg-tabs" role="tablist" aria-label="简历构建与对标步骤">' +
+            '<button type="button" class="seg-btn' + (activeTab === "projects" ? " active" : "") + '" onclick="switchResumeSubTab(\'projects\', true)">' +
+              '1. 简历创建与智能精修' + (hasProjects ? (' (' + cand.projects.length + ' 段)') : '') +
+            '</button>' +
+            '<button type="button" class="seg-btn' + (activeTab === "checkup" ? " active" : "") + '" onclick="switchResumeSubTab(\'checkup\')">' +
+              '2. 选岗与 JD 对标' + (hasProjects ? (' (' + sum.jdMatch.pct + '%)') : '') +
+            '</button>' +
           '</div>' +
           '<div class="view-hd-actions">' +
-            buildVersionSnapshotDropdownHtml(cand) +
+            ((hasProjects || (state.resumeSnapshots && state.resumeSnapshots.length > 0)) ? buildVersionSnapshotDropdownHtml(cand) : '') +
+            (activeTab === "projects" && hasProjects
+              ? '<button type="button" class="btn btn-outline btn-sm" onclick="toggleStarterDrawer()">' + (state.openStarterDrawer ? '收起导入/生成 ▲' : '📄 重新上传 / 生成') + '</button>'
+              : '') +
             '<button type="button" class="btn btn-outline btn-sm mobile-inline-preview-btn" onclick="toggleMobileInlinePreview()">' + (state.mobileInlinePreviewOpen ? "📌 收起同屏白纸" : "📌 同屏实时看纸") + '</button>' +
-            (activeTab === "projects" ? '<button type="button" class="btn btn-outline btn-sm" onclick="addNewProjectCard()">+ 新增项目</button>' : '') +
             '<button type="button" class="btn btn-outline btn-sm desktop-preview-toggle-btn" onclick="toggleRightPreviewPane()">' + (state.previewCollapsed ? "展开一页纸" : "收起白纸") + '</button>' +
-            '<button type="button" class="btn btn-primary btn-sm" onclick="switchView(\'interview\')">改好去 ② 考点与面试 →</button>' +
+            primaryStepCtaHtml +
           '</div>' +
         '</div>' +
 
@@ -4939,47 +5021,341 @@
       refreshA4PreviewOnly();
     }
 
-    /* 子分段 A：项目逐段精修（顶部实时体检条 + 半页两类成因分流卡 + Diff 式三步诊断 + 底部轻巧跳转） */
+    /* 一体化起步面板：支持「上传/粘贴已有简历」或「零基础 30 秒直接生成初稿」 */
+    function renderResumeStarterPanelHtml(cand, isCollapsibleDrawer) {
+      var p = cand.profile || {};
+      var mode = state.resumeCreateMode === "generate" ? "generate" : "upload";
+      var gd = state.genDraft || { track: "sra", expLevel: "multi", items: [] };
+      var genTrack = gd.track || "sra";
+      var expLevel = gd.expLevel || "multi";
+
+      var modeHeaderHtml =
+        '<div class="flat-card-sec" style="background:var(--paper);">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">' +
+            '<div style="display:flex;gap:7px;flex-wrap:wrap;" role="group" aria-label="选择简历创建方式">' +
+              '<button type="button" class="filter-pill' + (mode === "upload" ? " active" : "") + '" onclick="setResumeCreateMode(\'upload\')">📄 我有现成简历（上传 / 粘贴拆解）</button>' +
+              '<button type="button" class="filter-pill' + (mode === "generate" ? " active" : "") + '" onclick="setResumeCreateMode(\'generate\')">✨ 还没有简历（30 秒按方向直接生成初稿）</button>' +
+            '</div>' +
+            '<div style="display:flex;gap:6px;align-items:center;">' +
+              (mode === "upload"
+                ? '<button type="button" class="btn btn-outline btn-sm" onclick="fillSampleRawResumeForSplit()">填入待拆分简历示例</button>'
+                : (expLevel !== "zero" ? '<button type="button" class="btn btn-outline btn-sm" onclick="fillGeneratorSampleBriefs()">填入一句话草稿示例</button>' : '')) +
+              (isCollapsibleDrawer
+                ? '<button type="button" class="btn btn-outline btn-sm" onclick="toggleStarterDrawer()">收起 ▲</button>'
+                : '') +
+            '</div>' +
+          '</div>' +
+        '</div>';
+
+      if (mode === "upload") {
+        var quickProfilePreviewSection = !isCollapsibleDrawer
+          ? '<div class="flat-card-sec">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+                '<div style="font-size:13.4px;font-weight:750;color:var(--ink);">抬头个人信息（上传简历会自动识别提取；也可先手动填写，右侧 A4 纸实时同步）</div>' +
+                '<button type="button" class="proj-jump-link" style="font-size:12px;" onclick="setResumeCreateMode(\'generate\')">没现成文件？切到 30 秒直接生成 →</button>' +
+              '</div>' +
+              '<div class="profile-edit-grid">' +
+                '<label class="field-lbl"><span>姓名</span><input class="input-box" type="text" value="' + escapeHtml(p.name) + '" placeholder="例如：王一凡" oninput="updateCandidateProfileField(\'name\', this.value)" /></label>' +
+                '<label class="field-lbl"><span>求职意向岗位</span><input class="input-box" type="text" value="' + escapeHtml(p.targetTitle) + '" placeholder="例如：推荐算法工程师" oninput="updateCandidateProfileField(\'targetTitle\', this.value)" /></label>' +
+                '<label class="field-lbl"><span>学校 · 专业与届别</span><input class="input-box" type="text" value="' + escapeHtml(p.school) + '" placeholder="例如：浙江大学 · 计算机技术硕士（2027届）" oninput="updateCandidateProfileField(\'school\', this.value)" /></label>' +
+                '<label class="field-lbl"><span>手机号</span><input class="input-box" type="text" value="' + escapeHtml(p.phone) + '" placeholder="138-xxxx-xxxx" oninput="updateCandidateProfileField(\'phone\', this.value)" /></label>' +
+              '</div>' +
+            '</div>'
+          : '';
+
+        return (
+          '<div class="flat-card" id="starterPanelCard">' +
+            modeHeaderHtml +
+            '<div class="flat-card-sec">' +
+              '<div class="upload-split">' +
+                '<label class="upload-dropzone" id="resumeDropzone" ondragover="handleResumeDragOver(event)" ondragleave="handleResumeDragLeave(event)" ondrop="handleResumeDrop(event)">' +
+                  '<input type="file" id="resumeFileInput" accept=".txt,.md,.pdf" style="display:none;" onchange="handleResumeFileSelect(event)" />' +
+                  '<div style="font-size:22px;">📄</div>' +
+                  '<div style="font-size:13.3px;font-weight:750;color:var(--ink);">选择或拖拽本地简历文件</div>' +
+                  '<div style="font-size:11.8px;color:var(--muted);line-height:1.5;">支持 <code>.txt</code> / <code>.md</code> / 可读文本流 <code>.pdf</code><br/>（自动提取姓名学校、项目、论文与获奖）</div>' +
+                '</label>' +
+                '<div style="display:flex;flex-direction:column;gap:8px;">' +
+                  '<textarea id="rawResumePasteBox" class="textarea-box" rows="5" placeholder="或者直接把整份简历文本粘贴到这里（用空行或「项目一/二」分隔项目），系统将自动拆解为项目卡片并启动 AI 与课件知识诊断..."></textarea>' +
+                  '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                    '<span id="uploadParseHint" style="font-size:12px;color:var(--muted);">仅保存在当前浏览器本地，发送大模型前自动脱敏手机与邮箱。</span>' +
+                    '<button type="button" class="btn btn-primary btn-sm" onclick="parseAndImportPastedResume()">自动拆解并开启智能精修 →</button>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            quickProfilePreviewSection +
+          '</div>'
+        );
+      }
+
+      // Mode B: 零基础 30 秒直接生成一页纸初稿
+      var slotCount = expLevel === "zero" ? 0 : (expLevel === "single" ? 1 : Math.max(2, (gd.items || []).length));
+      while ((gd.items || []).length < slotCount) {
+        gd.items.push({ title: "", orgAndTime: "", summary: "" });
+      }
+      var visibleItems = (gd.items || []).slice(0, slotCount);
+      var trackPlaceholderMap = {
+        sra: {
+          title: "例如：短视频推荐精排模型特征与序列优化",
+          org: "某互联网公司实习 / 实验室课题｜2026.03 - 2026.07",
+          sum: "一句话说说做了什么：例如“在精排模型里引入用户近期行为长序列并升级了特征交叉结构，离线 GAUC 提升了 0.2%，控制了在线耗时”"
+        },
+        llm: {
+          title: "例如：基于 vLLM 的长上下文大模型推理显存与延迟优化",
+          org: "AI 基础设施组实习 / 高性能计算实验室｜2026.03 - 2026.07",
+          sum: "一句话说说做了什么：例如“基于 vLLM 部署 72B/MLA 模型，开启 Prefix Cache 与分块预填充优化长短请求混跑延迟，提升了单机并发吞吐”"
+        },
+        agent: {
+          title: "例如：代码修复智能体 Agent Harness 上下文缓存与沙箱评测",
+          org: "AI Lab 实习 / 智能体开源项目｜2026.03 - 2026.07",
+          sum: "一句话说说做了什么：例如“搭建多轮工具调用代码智能体，优化前缀缓存命中率并接入 Docker/MCP 沙箱隔离，在评测集验证了通过率”"
+        }
+      };
+      var ph = trackPlaceholderMap[genTrack] || trackPlaceholderMap.sra;
+
+      var projectBriefRowsHtml = "";
+      if (expLevel === "zero") {
+        projectBriefRowsHtml =
+          '<div style="padding:14px 16px;background:var(--gold-bg);border-radius:10px;display:flex;flex-direction:column;gap:8px;">' +
+            '<div style="font-size:13.4px;font-weight:800;color:var(--ink);">💡 零项目基础切忌硬编虚假实习——先看目标一页纸标准，再靠实战补齐</div>' +
+            '<div style="font-size:12.6px;color:var(--ink2);line-height:1.65;">' +
+              '点击下方按钮，系统会先结合你的姓名与学校生成一份含<strong>【2v1 陪跑实战课题样板】</strong>的目标方向一页纸参考稿，让你直观看到拿到大厂面试需要怎样的实验深度；同时你可以直接了解<strong>跃维 2v1 双导师陪跑</strong>，由一线算法导师带你亲手跑通 1~2 段硬核项目。' +
+            '</div>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px;">' +
+              '<button type="button" class="btn btn-primary btn-sm" onclick="generateDraftResumeFromScratch()">✨ 生成我的目标方向参考初稿 →</button>' +
+              '<button type="button" class="btn btn-outline btn-sm" onclick="openMentoring2v1Modal()">🚀 了解跃维 2v1 陪跑如何带做项目</button>' +
+            '</div>' +
+          '</div>';
+      } else {
+        projectBriefRowsHtml =
+          visibleItems.map(function(it, idx) {
+            return (
+              '<div style="' + (idx > 0 ? 'border-top:1px dashed var(--line);padding-top:12px;margin-top:4px;' : '') + 'display:flex;flex-direction:column;gap:7px;">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                  '<span style="font-size:12.6px;font-weight:800;color:var(--ink);">经历 ' + (idx + 1) + ' 简述 <span style="font-weight:500;color:var(--muted);">（填关键词或大白话即可，留空也会为你生成该方向可编辑模板）</span></span>' +
+                  ((expLevel === "multi" && visibleItems.length > 2)
+                    ? '<button type="button" style="border:none;background:none;color:var(--muted);font-size:12px;cursor:pointer;" onclick="removeGeneratorProjectSlot(' + idx + ')">移除此段</button>'
+                    : '') +
+                '</div>' +
+                '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;">' +
+                  '<input class="input-box" type="text" value="' + escapeHtml(it.title) + '" placeholder="' + escapeHtml(ph.title) + '" oninput="updateGeneratorItemField(' + idx + ', \'title\', this.value)" />' +
+                  '<input class="input-box" type="text" value="' + escapeHtml(it.orgAndTime) + '" placeholder="' + escapeHtml(ph.org) + '" oninput="updateGeneratorItemField(' + idx + ', \'orgAndTime\', this.value)" />' +
+                '</div>' +
+                '<textarea class="textarea-box" rows="2" placeholder="' + escapeHtml(ph.sum) + '" oninput="updateGeneratorItemField(' + idx + ', \'summary\', this.value)">' + escapeHtml(it.summary) + '</textarea>' +
+              '</div>'
+            );
+          }).join("") +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-top:6px;">' +
+            '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
+              ((expLevel === "multi" && visibleItems.length < 3)
+                ? '<button type="button" class="btn btn-outline btn-sm" onclick="addGeneratorProjectSlot()">+ 再加第 3 段经历（更容易撑满一页纸）</button>'
+                : '') +
+              (expLevel === "single"
+                ? '<span style="font-size:12px;color:var(--gold-deep);">提示：仅 1 段经历生成后将自动开启「情况② 2v1 陪跑扩充建议」与整页对比预览。</span>'
+                : '') +
+            '</div>' +
+            '<button type="button" class="btn btn-primary btn-sm" onclick="generateDraftResumeFromScratch()">✨ 一键生成一页纸初稿，进入智能精修 →</button>' +
+          '</div>';
+      }
+
+      return (
+        '<div class="flat-card" id="starterPanelCard">' +
+          modeHeaderHtml +
+          '<div class="flat-card-sec">' +
+            '<div style="font-size:13.2px;font-weight:800;color:var(--ink);margin-bottom:8px;">① 选择你的目标求职方向（自动匹配算法技术栈与一页纸结构）</div>' +
+            '<div style="display:flex;gap:7px;flex-wrap:wrap;">' +
+              '<button type="button" class="filter-pill' + (genTrack === "sra" ? " active" : "") + '" onclick="setGeneratorTrack(\'sra\')">搜广推算法（精排 / 召回 / 多目标）</button>' +
+              '<button type="button" class="filter-pill' + (genTrack === "llm" ? " active" : "") + '" onclick="setGeneratorTrack(\'llm\')">大模型推理加速（MLA / vLLM / 算子）</button>' +
+              '<button type="button" class="filter-pill' + (genTrack === "agent" ? " active" : "") + '" onclick="setGeneratorTrack(\'agent\')">大模型 Agent 与 RL（Harness / MCP / GRPO）</button>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="flat-card-sec">' +
+            '<div style="font-size:13.2px;font-weight:800;color:var(--ink);margin-bottom:8px;">② 填写基本抬头信息（输入即实时同步至右侧 A4 白纸）</div>' +
+            '<div class="profile-edit-grid">' +
+              '<label class="field-lbl"><span>姓名</span><input class="input-box" type="text" value="' + escapeHtml(p.name) + '" placeholder="例如：王一凡" oninput="updateCandidateProfileField(\'name\', this.value)" /></label>' +
+              '<label class="field-lbl"><span>求职意向岗位</span><input class="input-box" type="text" value="' + escapeHtml(p.targetTitle) + '" placeholder="例如：推荐算法工程师" oninput="updateCandidateProfileField(\'targetTitle\', this.value)" /></label>' +
+              '<label class="field-lbl"><span>学校 · 专业与起止时间</span><input class="input-box" type="text" value="' + escapeHtml(p.school) + '" placeholder="例如：华中科技大学 · 计算机技术硕士（2024.09 - 2027.06）" oninput="updateCandidateProfileField(\'school\', this.value)" /></label>' +
+              '<label class="field-lbl"><span>成绩排名 / 研究方向（选填）</span><input class="input-box" type="text" value="' + escapeHtml(p.eduDetail || "") + '" placeholder="例如：GPA 3.82/4.0（前10%）｜研究方向：序列推荐与多目标建模" oninput="updateCandidateProfileField(\'eduDetail\', this.value)" /></label>' +
+              '<label class="field-lbl"><span>手机号</span><input class="input-box" type="text" value="' + escapeHtml(p.phone) + '" placeholder="138-xxxx-xxxx" oninput="updateCandidateProfileField(\'phone\', this.value)" /></label>' +
+              '<label class="field-lbl"><span>邮箱</span><input class="input-box" type="text" value="' + escapeHtml(p.email) + '" placeholder="yourname@edu.cn" oninput="updateCandidateProfileField(\'email\', this.value)" /></label>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="flat-card-sec">' +
+            '<div style="font-size:13.2px;font-weight:800;color:var(--ink);margin-bottom:8px;">③ 你目前手头的项目 / 实验储备情况</div>' +
+            '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px;">' +
+              '<button type="button" class="filter-pill' + (expLevel === "multi" ? " active" : "") + '" onclick="setGeneratorExpLevel(\'multi\')">已有 2~3 段实习 / 科研 / 竞赛（一句话扩写初稿）</button>' +
+              '<button type="button" class="filter-pill' + (expLevel === "single" ? " active" : "") + '" onclick="setGeneratorExpLevel(\'single\')">目前仅 1 段课程作业 / 浅层实验</button>' +
+              '<button type="button" class="filter-pill' + (expLevel === "zero" ? " active" : "") + '" onclick="setGeneratorExpLevel(\'zero\')">零项目基础（先看目标样板 + 了解 2v1 陪跑）</button>' +
+            '</div>' +
+            projectBriefRowsHtml +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    /* 一体化区块 1：简历顶部个人信息与教育背景（已有简历时默认收成 1 行清爽摘要，点开原地编辑，不再切去独立 Tab） */
+    function renderUnifiedProfileHeaderCardHtml(cand) {
+      var p = cand.profile || {};
+      var missingBasic = !(p.name && p.name.trim()) || !(p.school && p.school.trim());
+      var isExpanded = Boolean(state.openProfileDrawer || missingBasic);
+
+      if (!isExpanded) {
+        var summaryParts = [];
+        if (p.school) summaryParts.push(p.school);
+        if (p.phone || p.email) summaryParts.push([p.phone, p.email].filter(Boolean).join(" · "));
+        return (
+          '<div id="profileEditorCard" class="flat-card">' +
+            '<div class="flat-card-sec" style="padding:11px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">' +
+              '<div style="min-width:0;flex:1;font-size:13.2px;color:var(--ink2);line-height:1.5;">' +
+                '<strong style="color:var(--ink);font-size:14px;">👤 ' + escapeHtml(p.name || "未填姓名") + '</strong>' +
+                ' <span class="wb-badge" style="margin:0 4px;">' + escapeHtml(p.targetTitle || "算法工程师") + '</span> ' +
+                '<span style="color:var(--muted);font-size:12.4px;">' + escapeHtml(summaryParts.join(" ｜ ")) + '</span>' +
+              '</div>' +
+              '<button type="button" class="btn btn-outline btn-sm" onclick="toggleProfileDrawer()">编辑抬头与教育背景 ▾</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      return (
+        '<div id="profileEditorCard" class="flat-card">' +
+          '<div class="flat-card-sec">' +
+            '<div class="sec-hd" style="margin-bottom:10px;">' +
+              '<div class="sec-title"><span>👤 简历抬头 · 个人信息与教育背景</span><span style="font-size:12px;font-weight:500;color:var(--muted);">（输入即实时聚光同步右侧 A4 白纸顶部）</span></div>' +
+              (!missingBasic ? '<button type="button" class="btn btn-outline btn-sm" onclick="toggleProfileDrawer()">完成收起 ▲</button>' : '') +
+            '</div>' +
+            '<div class="profile-edit-grid">' +
+              '<label class="field-lbl"><span>姓名</span><input class="input-box" type="text" value="' + escapeHtml(p.name) + '" placeholder="候选人姓名" oninput="updateCandidateProfileField(\'name\', this.value)" /></label>' +
+              '<label class="field-lbl"><span>求职意向岗位</span><input class="input-box" type="text" value="' + escapeHtml(p.targetTitle) + '" placeholder="例如：推荐算法工程师" oninput="updateCandidateProfileField(\'targetTitle\', this.value)" /></label>' +
+              '<label class="field-lbl"><span>学校 · 专业与起止时间</span><input class="input-box" type="text" value="' + escapeHtml(p.school) + '" placeholder="例如：浙江大学 · 计算机科学与技术 硕士（2024.09 - 2027.06）" oninput="updateCandidateProfileField(\'school\', this.value)" /></label>' +
+              '<label class="field-lbl"><span>成绩排名 / 研究方向与主修课（选填）</span><input class="input-box" type="text" value="' + escapeHtml(p.eduDetail || "") + '" placeholder="例如：GPA 3.85/4.0（前8%）｜研究方向：推荐排序与长序列建模" oninput="updateCandidateProfileField(\'eduDetail\', this.value)" /></label>' +
+              '<label class="field-lbl"><span>手机号</span><input class="input-box" type="text" value="' + escapeHtml(p.phone) + '" placeholder="138-xxxx-xxxx" oninput="updateCandidateProfileField(\'phone\', this.value)" /></label>' +
+              '<label class="field-lbl"><span>邮箱</span><input class="input-box" type="text" value="' + escapeHtml(p.email) + '" placeholder="yourname@edu.cn" oninput="updateCandidateProfileField(\'email\', this.value)" /></label>' +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    /* 一体化区块 3：简历底部专业技能与可选论文/竞赛栏（紧随项目卡片下方，与右侧 A4 纸从上到下顺序完全一致） */
+    function renderUnifiedSkillsAndExtrasCardHtml(cand) {
+      var p = cand.profile || {};
+      var hasPub = Boolean(p.publicationsText && p.publicationsText.trim());
+      var hasHon = Boolean(p.honorsText && p.honorsText.trim());
+      var pubOpen = state.openOptionalModuleMap[cand.id + "_publications"] !== undefined
+        ? state.openOptionalModuleMap[cand.id + "_publications"]
+        : hasPub;
+      var honOpen = state.openOptionalModuleMap[cand.id + "_honors"] !== undefined
+        ? state.openOptionalModuleMap[cand.id + "_honors"]
+        : hasHon;
+
+      return (
+        '<div id="skillsAndExtrasCard" class="flat-card">' +
+          '<div class="flat-card-sec">' +
+            '<div class="sec-hd" style="margin-bottom:8px;">' +
+              '<div class="sec-title"><span>🛠️ 专业技能与可选论文 / 竞赛栏</span><span style="font-size:12px;font-weight:500;color:var(--muted);">（支持换行分条，冒号前自动加粗；可选栏留空自动从 A4 纸隐藏）</span></div>' +
+              '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                '<button type="button" class="btn btn-outline btn-sm" onclick="fillStandardTrackSkills()">填入本方向标准双行技能栈</button>' +
+                '<button type="button" class="btn ' + (pubOpen ? 'btn-subtle' : 'btn-outline') + ' btn-sm" onclick="toggleOptionalResumeModule(\'publications\')">' +
+                  (hasPub ? '✓ ' : '+ ') + '论文与专利' + (pubOpen ? ' ▲' : '') +
+                '</button>' +
+                '<button type="button" class="btn ' + (honOpen ? 'btn-subtle' : 'btn-outline') + ' btn-sm" onclick="toggleOptionalResumeModule(\'honors\')">' +
+                  (hasHon ? '✓ ' : '+ ') + '竞赛获奖与开源' + (honOpen ? ' ▲' : '') +
+                '</button>' +
+                (!hasPub && !hasHon
+                  ? '<button type="button" class="btn btn-outline btn-sm" onclick="fillSampleAcademicAndAwards()">填入论文/竞赛示例</button>'
+                  : '') +
+              '</div>' +
+            '</div>' +
+            '<textarea class="textarea-box" rows="2" placeholder="工程与框架：熟练掌握 Python / C++ / PyTorch...\n方向核心栈：深入理解 DIN / RankMixer / vLLM..." oninput="updateCandidateProfileField(\'skillsLine\', this.value)">' + escapeHtml(p.skillsLine) + '</textarea>' +
+
+            (pubOpen
+              ? '<div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:5px;">' +
+                  '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12.2px;font-weight:700;color:var(--ink2);">' +
+                    '<span>论文与专利（每行一条，实时渲染至右侧 A4 纸「项目经历」下方）</span>' +
+                    (hasPub ? '<button type="button" style="border:none;background:none;color:var(--danger);cursor:pointer;font-size:12px;" onclick="clearOptionalResumeModule(\'publications\')">清空并隐藏</button>' : '') +
+                  '</div>' +
+                  '<textarea class="textarea-box" rows="2" placeholder="例如：[1] 一作, &quot;Paper Title...&quot;, KDD 2026 (CCF-A) / 已公开国家发明专利 1 项" oninput="updateCandidateProfileField(\'publicationsText\', this.value)">' + escapeHtml(p.publicationsText || "") + '</textarea>' +
+                '</div>'
+              : '') +
+
+            (honOpen
+              ? '<div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:5px;">' +
+                  '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12.2px;font-weight:700;color:var(--ink2);">' +
+                    '<span>竞赛获奖与开源（每行一条，留空则自动从 A4 纸隐藏）</span>' +
+                    (hasHon ? '<button type="button" style="border:none;background:none;color:var(--danger);cursor:pointer;font-size:12px;" onclick="clearOptionalResumeModule(\'honors\')">清空并隐藏</button>' : '') +
+                  '</div>' +
+                  '<textarea class="textarea-box" rows="2" placeholder="例如：KDD Cup 2026 全球 Top 2%（银牌） · ACM-ICPC 区域赛银奖 · 国家奖学金" oninput="updateCandidateProfileField(\'honorsText\', this.value)">' + escapeHtml(p.honorsText || "") + '</textarea>' +
+                '</div>'
+              : '') +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    /* 阶段 1：简历创建与智能精修一体化工作区（空态先上传/生成，成型后从上到下统管整份简历，项目区叠加 AI + Prism 课件知识智能服务） */
     function renderResumeProjectsSegmentHtml(cand, sum, report) {
+      if (cand.projects.length === 0) {
+        var coldStartWelcomeHtml =
+          '<div class="health-strip">' +
+            '<div style="font-size:13px;color:var(--ink2);line-height:1.55;">' +
+              '👋 <strong>第一步：先上传已有简历，或 30 秒直接生成一页纸初稿</strong>，随后即可使用 AI 三步诊断与 Prism 课件知识智能精修。' +
+            '</div>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+              '<button type="button" class="btn btn-subtle btn-sm" onclick="selectCandidateFromMenu(\'rec_rankmixer\')">✨ 手头暂无简历？载入「林知夏」标杆示例体验 →</button>' +
+            '</div>' +
+          '</div>';
+        return coldStartWelcomeHtml + renderResumeStarterPanelHtml(cand, false);
+      }
+
+      var starterDrawerHtml = state.openStarterDrawer
+        ? renderResumeStarterPanelHtml(cand, true)
+        : '';
+
       var healthStripHtml =
         '<div id="liveHealthStripMount" class="health-strip">' +
           buildLiveHealthStripInnerHtml(cand, sum, report) +
         '</div>';
 
       var underfillBannerHtml = buildUnderfillDiagnosisBannerHtml(cand, report.a4);
+      var profileCardHtml = renderUnifiedProfileHeaderCardHtml(cand);
 
-      if (cand.projects.length === 0) {
-        return healthStripHtml +
-          underfillBannerHtml +
-          '<div class="flat-card">' +
-            '<div class="flat-card-sec" style="text-align:center;padding:30px 20px;display:flex;flex-direction:column;gap:12px;align-items:center;">' +
-              '<div style="font-size:15.5px;font-weight:750;color:var(--ink);">当前还没有项目经历卡片</div>' +
-              '<div style="font-size:13px;color:var(--muted);">可导入已有简历自动拆分；若缺少算法实战项目，可了解跃维 2v1 导师陪跑从零落地硬核项目。</div>' +
-              '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">' +
-                '<button type="button" class="btn btn-outline btn-sm" onclick="switchResumeSubTab(\'import\')">导入 / 粘贴整份简历</button>' +
-                '<button type="button" class="btn btn-subtle btn-sm" onclick="addNewProjectCard()">+ 手动新建项目</button>' +
-                '<button type="button" class="btn btn-primary btn-sm" onclick="openMentoring2v1Modal()">🚀 缺少项目？了解 2v1 陪跑 →</button>' +
-              '</div>' +
-            '</div>' +
-          '</div>';
-      }
+      var projectsSectionBarHtml =
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:2px 2px 0;">' +
+          '<div style="font-size:13.2px;font-weight:800;color:var(--ink2);display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+            '<span>🧠 核心项目智能精修</span>' +
+            '<span style="font-size:12px;font-weight:500;color:var(--muted);">（AI 三步诊断 · 单句上纸实时对比 · Prism 课件知识库深度赋能）</span>' +
+          '</div>' +
+          '<button type="button" class="btn btn-outline btn-sm" onclick="addNewProjectCard()">+ 新增一段项目</button>' +
+        '</div>';
 
       var cnNums = ["一", "二", "三", "四", "五", "六"];
       var cardsHtml = cand.projects.map(function(pr, pIdx) {
         return renderCleanDiffProjectCardHtml(pr, pIdx, cnNums[pIdx] || String(pIdx + 1));
       }).join("");
 
-      return healthStripHtml +
+      var skillsAndExtrasHtml = renderUnifiedSkillsAndExtrasCardHtml(cand);
+
+      return starterDrawerHtml +
+        healthStripHtml +
         underfillBannerHtml +
+        profileCardHtml +
+        projectsSectionBarHtml +
         cardsHtml +
+        skillsAndExtrasHtml +
         '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-top:2px;">' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
             '<button type="button" class="btn btn-outline btn-sm" onclick="addNewProjectCard()">+ 再添加一段项目 / 实习经历</button>' +
             (cand.projects.length <= 2
-              ? '<button type="button" class="btn btn-subtle btn-sm" onclick="openMentoring2v1Modal()">🚀 项目不够饱满？了解 2v1 陪跑扩充</button>'
+              ? '<button type="button" class="btn btn-subtle btn-sm" onclick="openMentoring2v1Modal()">🚀 项目不够硬核？了解 2v1 陪跑扩充</button>'
               : '') +
           '</div>' +
-          '<button type="button" class="btn btn-primary btn-sm" onclick="switchView(\'interview\')">简历修改完毕 → 去 ② 考点学习与面试总结</button>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+            '<button type="button" class="btn btn-outline btn-sm" onclick="switchView(\'interview\')">去 ② 考点与面试</button>' +
+            '<button type="button" class="btn btn-primary btn-sm" onclick="switchResumeSubTab(\'checkup\')">主简历已改好 → 下一步：2. 选岗与 JD 对标 →</button>' +
+          '</div>' +
         '</div>';
     }
 
@@ -5144,27 +5520,94 @@
           '</div>' +
           bodySectionsHtml +
           '<div class="proj-Jump-footer">' +
-            '<span>本项目关联 <strong>' + projTopics.length + '</strong> 个知识点' + (topicPreviewNames ? ('（' + escapeHtml(topicPreviewNames) + '）') : '') + ' · <strong>' + qCount + '</strong> 道深挖追问</span>' +
-            '<button type="button" class="proj-jump-link" onclick="jumpFromProjectToInterview(\'' + escapeHtml(pr.id) + '\')">去面试准备学习 →</button>' +
+            '<span>📚 Prism 课件与知识赋能：关联 <strong>' + projTopics.length + '</strong> 个核心考点' + (topicPreviewNames ? ('（' + escapeHtml(topicPreviewNames) + '）') : '') + ' · <strong>' + qCount + '</strong> 道深挖追问</span>' +
+            '<button type="button" class="proj-jump-link" onclick="jumpFromProjectToInterview(\'' + escapeHtml(pr.id) + '\')">去学课件与追问 →</button>' +
           '</div>' +
         '</article>'
       );
     }
 
-    /* 子分段 B：全局体检与 JD 对标（同样在右侧保留实时 A4 纸，内部 0 嵌套边框） */
+    /* 阶段 2：选岗查找与目标 JD 对标（直连内置岗位池检索 + 支持外部 JD 粘贴 + 结构体检总览，内部 0 嵌套边框） */
     function renderResumeCheckupSegmentHtml(cand, sum, report) {
       var jdMatch = sum.jdMatch;
       var jds = getTargetJds();
+      var hasProjects = cand.projects.length > 0;
       var uf = (report.a4 && report.a4.underfill) || { caseType: "none" };
+
+      var emptyNoticeHtml = !hasProjects
+        ? '<div class="health-strip" style="background:var(--gold-bg);border-color:var(--gold-line);">' +
+            '<div style="font-size:13px;color:var(--ink);">💡 你还未上传或生成简历初稿，当前匹配度仅供参考。建议先完成第 1 步再来选岗对标！</div>' +
+            '<button type="button" class="btn btn-primary btn-sm" onclick="switchResumeSubTab(\'projects\', true)">← 先去 1. 上传或 30 秒生成简历</button>' +
+          '</div>'
+        : '';
 
       var jdOptionsHtml = Object.keys(jds).map(function(jid) {
         var jd = jds[jid];
         var sel = cand.selectedJdId === jid ? " selected" : "";
         return '<option value="' + escapeHtml(jid) + '"' + sel + '>' + escapeHtml(jd.title + (jd.companyHint ? (" · " + jd.companyHint) : "")) + '</option>';
-      }).join("") + '<option value="custom_jd"' + (cand.selectedJdId === "custom_jd" ? " selected" : "") + '>自由粘贴新目标岗位 JD</option>';
+      }).join("") + '<option value="custom_jd"' + (cand.selectedJdId === "custom_jd" ? " selected" : "") + '>已选具体岗位 / 自由粘贴外部 JD</option>';
 
       var pctClass = jdMatch.pct >= 75 ? "" : (jdMatch.pct >= 45 ? " mid" : " low");
       var pctColor = jdMatch.pct >= 75 ? "var(--ok)" : (jdMatch.pct >= 45 ? "var(--gold)" : "var(--warn)");
+
+      // 内置秋招/春招岗位库快速查找与匹配列表
+      var fTrack = state.jdJobFilterTrack || "all";
+      var qLow = String(state.jdJobSearchQuery || "").trim().toLowerCase();
+      var targetJdsMap = getTargetJds();
+      var filteredJobs = (state.jobs || []).map(function(job) {
+        var effKws = (job.jdKeywords && job.jdKeywords.length > 0)
+          ? job.jdKeywords
+          : ((job.jdId && targetJdsMap[job.jdId]) ? targetJdsMap[job.jdId].requiredKeywords : []);
+        var effSummary = job.jdSummary || ((job.jdId && targetJdsMap[job.jdId]) ? targetJdsMap[job.jdId].jdText : "");
+        var m = computeJdMatchForCandidate(cand, effKws, effSummary);
+        var sig = (job.company + " " + job.title + " " + (effKws || []).join(" ") + " " + effSummary).toLowerCase();
+        var isAgentJob = /(agent|智能体|harness|mcp|强化学习|grpo|对齐)/.test(sig);
+        return { job: job, match: m, sig: sig, isAgentJob: isAgentJob };
+      }).filter(function(item) {
+        if (fTrack === "urgent" && item.job.bucket !== "urgent") return false;
+        if (fTrack === "sra" && item.job.track !== "sra") return false;
+        if (fTrack === "agent" && !item.isAgentJob) return false;
+        if (fTrack === "llm" && item.job.track !== "llm" && !item.isAgentJob) return false;
+        if (qLow && item.sig.indexOf(qLow) === -1) return false;
+        return true;
+      }).sort(function(a, b) {
+        var aAct = (cand.customJobBanner && cand.customJobBanner.jobId === a.job.id) ? 1 : 0;
+        var bAct = (cand.customJobBanner && cand.customJobBanner.jobId === b.job.id) ? 1 : 0;
+        if (aAct !== bAct) return bAct - aAct;
+        return b.match.pct - a.match.pct;
+      });
+
+      var jobPickerRowsHtml = filteredJobs.length === 0
+        ? '<div class="flush-row" style="font-size:12.6px;color:var(--muted);">未找到匹配的内置岗位，可在下方直接粘贴你在招聘网站看到的目标岗位 JD 原文。</div>'
+        : filteredJobs.slice(0, 5).map(function(item) {
+            var job = item.job;
+            var m = item.match;
+            var isSelected = Boolean(cand.customJobBanner && cand.customJobBanner.jobId === job.id);
+            var mBadgeCls = m.pct >= 75 ? "wb-badge ok" : (m.pct >= 45 ? "wb-badge gold" : "wb-badge");
+            var urgentTag = job.bucket === "urgent"
+              ? '<span class="wb-badge urgent">急 · ' + escapeHtml(job.deadlineLabel || "近期截止") + '</span>'
+              : '<span class="wb-badge">' + escapeHtml(job.deadlineLabel || "开放投递") + '</span>';
+            return (
+              '<div class="flush-row" style="padding:10px 20px;">' +
+                '<div style="flex:1;min-width:210px;">' +
+                  '<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:13.4px;font-weight:750;color:var(--ink);">' +
+                    '<span>' + escapeHtml(job.company + " · " + job.title) + '</span>' +
+                    urgentTag +
+                    '<span class="' + mBadgeCls + '">匹配 ' + m.pct + '%</span>' +
+                  '</div>' +
+                  '<div style="font-size:12px;color:var(--muted);margin-top:2px;">' +
+                    escapeHtml(job.location || "") +
+                    (m.missing.length > 0 ? (' ｜ 待补词：' + escapeHtml(m.missing.slice(0, 3).join("、"))) : ' ｜ 核心技术词已全命中') +
+                  '</div>' +
+                '</div>' +
+                '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
+                  (isSelected
+                    ? '<span class="wb-badge ok" style="padding:4px 10px;">✓ 当前正在对标</span>'
+                    : '<button type="button" class="btn btn-subtle btn-sm" onclick="selectJobForJdBenchmarkInPlace(\'' + escapeHtml(job.id) + '\')">选此岗对标</button>') +
+                '</div>' +
+              '</div>'
+            );
+          }).join("");
 
       var matchedChipsHtml = jdMatch.matched.length > 0
         ? jdMatch.matched.map(function(kw) { return '<span class="kw-chip hit">✓ ' + escapeHtml(kw) + '</span>'; }).join("")
@@ -5174,7 +5617,7 @@
         ? jdMatch.missing.map(function(kw) {
             return '<button type="button" class="kw-chip miss" onclick="inspectMissingKeyword(\'' + escapeHtml(kw) + '\')">' + escapeHtml(kw) + ' ▾</button>';
           }).join("")
-        : '<span style="font-size:12.6px;color:var(--ok);font-weight:650;">✓ 已全面覆盖当前岗位列出的核心技术词</span>';
+        : '<span style="font-size:12.6px;color:var(--ok);font-weight:650;">✓ 已全面覆盖当前对标岗位列出的核心技术词</span>';
 
       var missingTipHtml = "";
       if (state.inspectedMissingKw) {
@@ -5183,16 +5626,16 @@
         missingTipHtml =
           '<div class="flat-card-sec" style="background:var(--gold-bg);">' +
             '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">' +
-              '<strong style="font-size:13.2px;color:var(--gold-deep);">缺失词建议：' + escapeHtml(state.inspectedMissingKw) + '</strong>' +
+              '<strong style="font-size:13.2px;color:var(--gold-deep);">缺失词处理建议：' + escapeHtml(state.inspectedMissingKw) + '</strong>' +
               '<button type="button" style="border:none;background:none;color:var(--muted);cursor:pointer;font-size:12px;" onclick="inspectMissingKeyword(\'\')">收起</button>' +
             '</div>' +
             '<div style="font-size:12.8px;color:var(--ink2);line-height:1.65;margin-bottom:8px;">' +
               (expTopic ? escapeHtml(expTopic.principle.slice(0, 110)) + "…" : "该词出现在目标岗位 JD 中，但当前简历未体现。") +
-              ' 若你确实做过，可回到项目精修如实补充；若没亲手做过切勿硬写进简历，直接加入第 ② 步考点学习即可。' +
+              ' 若你确实做过，可回到第 1 步如实补充；若没亲手做过切勿硬写进简历，直接加入「② 考点与面试」学透原理即可。' +
             '</div>' +
             '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-              '<button type="button" class="btn btn-outline btn-sm" onclick="switchResumeSubTab(\'projects\', true)">做过漏写了 → 去项目精修补入</button>' +
-              '<button type="button" class="btn btn-primary btn-sm" onclick="' + (topicKeyToJump ? ('jumpToInterviewTopic(\'' + escapeHtml(topicKeyToJump) + '\')') : 'switchView(\'interview\')') + '">没做过 → 去 ② 考点与面试学习 →</button>' +
+              '<button type="button" class="btn btn-outline btn-sm" onclick="switchResumeSubTab(\'projects\', true)">做过漏写了 → 回第 1 步补入项目</button>' +
+              '<button type="button" class="btn btn-primary btn-sm" onclick="' + (topicKeyToJump ? ('jumpToInterviewTopic(\'' + escapeHtml(topicKeyToJump) + '\')') : 'switchView(\'interview\')') + '">没做过 → 加入 ② 考点与面试学习 →</button>' +
             '</div>' +
           '</div>';
       }
@@ -5204,47 +5647,82 @@
       }
 
       var pageExtraActionHtml = "";
-      if (uf.caseType === "lack_projects") {
+      if (hasProjects && uf.caseType === "lack_projects") {
         pageExtraActionHtml =
           '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">' +
             '<button type="button" class="quick-chip" onclick="openMentoring2v1Modal()">🚀 了解 2v1 陪跑扩充项目 →</button>' +
             '<button type="button" class="quick-chip" style="background:var(--panel-soft);color:var(--ink);" onclick="applyMentoringBlueprintToPaper()">👀 预览补齐后整页效果</button>' +
           '</div>';
-      } else if (uf.caseType === "incomplete_details") {
+      } else if (hasProjects && uf.caseType === "incomplete_details") {
         pageExtraActionHtml =
           '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">' +
             '<button type="button" class="quick-chip" onclick="expandThinProjectsWithFourElements()">✨ 一键拓展项目四要素细节</button>' +
           '</div>';
       }
 
+      var snapDefaultName = cand.customJobBanner
+        ? (cand.customJobBanner.company + "定制版")
+        : ((jdMatch.jdTitle || "目标岗").split(/[（(·\s]/)[0].slice(0, 10) + "对标版");
+
       return (
-        buildUnderfillDiagnosisBannerHtml(cand, report.a4) +
-        '<!-- 单层卡片 1：目标岗位 JD 匹配度分析 -->' +
+        emptyNoticeHtml +
+        (hasProjects ? buildUnderfillDiagnosisBannerHtml(cand, report.a4) : '') +
+
+        '<!-- 单层卡片 1：查找目标岗位 + JD 对标与缺漏词诊断 -->' +
         '<div class="flat-card">' +
+          '<div class="flat-card-sec" style="background:var(--paper);">' +
+            '<div class="sec-hd" style="margin-bottom:10px;">' +
+              '<div class="sec-title"><span>🔍 第一步：从岗位库查找目标岗位（或直接粘贴外部 JD）</span></div>' +
+              '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
+                '<button type="button" class="btn btn-outline btn-sm" onclick="toggleCheckupJdEditor()">' + (state.showCheckupJdEditor || cand.selectedJdId === "custom_jd" ? "收起外部 JD 粘贴框 ▲" : "📋 自由粘贴外部岗位 JD") + '</button>' +
+                '<button type="button" class="proj-jump-link" style="font-size:12.2px;" onclick="switchView(\'jobs\')">去 ③ 岗位看板管理全部投递 (' + state.jobs.length + ') ↗</button>' +
+              '</div>' +
+            '</div>' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+              '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                '<button type="button" class="filter-pill' + (fTrack === "all" ? " active" : "") + '" onclick="setJdJobFilterTrack(\'all\')">全部岗位</button>' +
+                '<button type="button" class="filter-pill' + (fTrack === "sra" ? " active" : "") + '" onclick="setJdJobFilterTrack(\'sra\')">搜广推</button>' +
+                '<button type="button" class="filter-pill' + (fTrack === "llm" ? " active" : "") + '" onclick="setJdJobFilterTrack(\'llm\')">大模型推理</button>' +
+                '<button type="button" class="filter-pill' + (fTrack === "agent" ? " active" : "") + '" onclick="setJdJobFilterTrack(\'agent\')">Agent / RL</button>' +
+                '<button type="button" class="filter-pill' + (fTrack === "urgent" ? " active" : "") + '" onclick="setJdJobFilterTrack(\'urgent\')">快截止急招</button>' +
+              '</div>' +
+              '<input id="jdJobSearchInput" class="input-box" style="max-width:220px;height:31px;font-size:12.4px;" type="text" value="' + escapeHtml(state.jdJobSearchQuery || "") + '" placeholder="搜公司或岗位，如：字节 / 阿里..." oninput="handleJdJobSearchInput(this.value)" />' +
+            '</div>' +
+          '</div>' +
+
+          jobPickerRowsHtml +
+
           '<div class="flat-card-sec">' +
             '<div class="sec-hd">' +
-              '<div class="sec-title"><span>目标岗位 JD 匹配度诊断</span></div>' +
+              '<div class="sec-title"><span>🎯 当前对标岗位 JD 关键词匹配诊断</span></div>' +
               '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
-                '<select class="select-box" style="max-width:260px;" aria-label="选择目标岗位 JD" onchange="handleCheckupJdSelect(this.value)">' + jdOptionsHtml + '</select>' +
-                '<button type="button" class="btn btn-outline btn-sm" onclick="toggleCheckupJdEditor()">' + (state.showCheckupJdEditor || cand.selectedJdId === "custom_jd" ? "收起 JD" : "粘贴 JD") + '</button>' +
+                '<span style="font-size:12px;color:var(--muted);">或按通用方向基准：</span>' +
+                '<select class="select-box" style="max-width:240px;" aria-label="选择目标方向基准 JD" onchange="handleCheckupJdSelect(this.value)">' + jdOptionsHtml + '</select>' +
               '</div>' +
             '</div>' +
 
             ((state.showCheckupJdEditor || cand.selectedJdId === "custom_jd")
               ? '<div style="margin-top:10px;">' +
-                  '<textarea id="checkupJdTextarea" class="textarea-box" rows="3" placeholder="粘贴目标岗位 JD 原文，自动提取算法与系统关键词并重算匹配度..." oninput="handleCustomJdTextInput(this.value)">' + escapeHtml(jdMatch.jdText) + '</textarea>' +
+                  '<textarea id="checkupJdTextarea" class="textarea-box" rows="3" placeholder="将 Boss直聘 / 官网上的目标岗位 JD 原文粘贴于此，系统实时提取核心算法与系统要求词并重算匹配度..." oninput="handleCustomJdTextInput(this.value)">' + escapeHtml(jdMatch.jdText) + '</textarea>' +
                 '</div>'
               : '') +
 
-            '<div style="display:flex;align-items:center;gap:14px;margin-top:12px;">' +
+            '<div style="display:flex;align-items:center;gap:14px;margin-top:12px;flex-wrap:wrap;">' +
               '<div style="font-size:28px;font-weight:850;font-family:var(--mono);color:' + pctColor + ';line-height:1;">' + jdMatch.pct + '%</div>' +
-              '<div style="flex:1;min-width:0;">' +
+              '<div style="flex:1;min-width:200px;">' +
                 '<div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:650;color:var(--ink2);margin-bottom:5px;">' +
                   '<span>' + escapeHtml(jdMatch.jdTitle) + '</span>' +
-                  '<span>已命中 ' + jdMatch.matched.length + ' / ' + jdMatch.total + ' 项</span>' +
+                  '<span>已命中 ' + jdMatch.matched.length + ' / ' + jdMatch.total + ' 项核心要求</span>' +
                 '</div>' +
                 '<div class="jd-progress-track"><div class="jd-progress-fill' + pctClass + '" style="width:' + jdMatch.pct + '%;"></div></div>' +
               '</div>' +
+              (hasProjects
+                ? '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                    '<button type="button" class="btn btn-outline btn-sm" onclick="switchResumeSubTab(\'projects\', true)">← 回第 1 步定向改句子</button>' +
+                    '<button type="button" class="btn btn-outline btn-sm" onclick="saveNewResumeSnapshot(\'' + escapeHtml(snapDefaultName) + '\')">💾 存为该岗快照</button>' +
+                    '<button type="button" class="btn btn-primary btn-sm" onclick="exportCleanA4Pdf()">导出该岗 PDF</button>' +
+                  '</div>'
+                : '') +
             '</div>' +
           '</div>' +
 
@@ -5254,7 +5732,7 @@
               '<div class="chip-wrap">' + matchedChipsHtml + '</div>' +
             '</div>' +
             '<div class="hairline-cell">' +
-              '<div style="font-size:12.5px;font-weight:750;color:var(--warn);">尚未体现要求（' + jdMatch.missing.length + ' · 点击查看处理建议）</div>' +
+              '<div style="font-size:12.5px;font-weight:750;color:var(--warn);">尚未体现要求（' + jdMatch.missing.length + ' · 点击查看补充或学习建议）</div>' +
               '<div class="chip-wrap">' + missingChipsHtml + '</div>' +
             '</div>' +
           '</div>' +
@@ -5265,7 +5743,7 @@
         '<div class="flat-card">' +
           '<div class="flat-card-sec">' +
             '<div class="sec-hd">' +
-              '<div class="sec-title"><span>整份简历四维结构体检</span></div>' +
+              '<div class="sec-title"><span>整份简历四维结构体检总览</span></div>' +
               '<span style="font-size:12.2px;color:var(--muted);">共 ' + report.a4.totalProjects + ' 段项目 · ' + report.a4.totalBullets + ' 条句子</span>' +
             '</div>' +
           '</div>' +
@@ -5289,104 +5767,11 @@
             '</div>' +
           '</div>' +
           '<div class="flat-card-sec" style="background:var(--paper);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">' +
-            '<span style="font-size:12.6px;color:var(--muted);">体检项与右侧一页纸实时联动，改完项目句子会自动消掉风险提示。</span>' +
-            '<button type="button" class="btn btn-primary btn-sm" onclick="switchResumeSubTab(\'projects\', true)">去逐段精修项目句子 →</button>' +
-          '</div>' +
-        '</div>'
-      );
-    }
-
-    /* 子分段 C：导入简历与个人信息（右侧实时同步 A4 纸抬头、主修成绩、可选论文竞赛栏与分层技能栏） */
-    function renderResumeImportSegmentHtml(cand) {
-      var p = cand.profile || {};
-      var hasPub = Boolean(p.publicationsText && p.publicationsText.trim());
-      var hasHon = Boolean(p.honorsText && p.honorsText.trim());
-      var pubOpen = state.openOptionalModuleMap[cand.id + "_publications"] !== undefined
-        ? state.openOptionalModuleMap[cand.id + "_publications"]
-        : hasPub;
-      var honOpen = state.openOptionalModuleMap[cand.id + "_honors"] !== undefined
-        ? state.openOptionalModuleMap[cand.id + "_honors"]
-        : hasHon;
-
-      return (
-        '<div class="flat-card">' +
-          '<div class="flat-card-sec">' +
-            '<div class="sec-hd" style="margin-bottom:12px;">' +
-              '<div class="sec-title"><span>导入或粘贴整份简历（自动拆分为项目卡并诊断单薄类型）</span></div>' +
-              '<button type="button" class="btn btn-outline btn-sm" onclick="fillSampleRawResumeForSplit()">填入一份待拆分示例试试</button>' +
+            '<span style="font-size:12.6px;color:var(--muted);">完成选岗对标后，建议前往第 ② 步把关联考点、深挖追问与面试口述稿过一遍。</span>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+              '<button type="button" class="btn btn-outline btn-sm" onclick="switchResumeSubTab(\'projects\', true)">← 回第 1 步改简历</button>' +
+              '<button type="button" class="btn btn-primary btn-sm" onclick="switchView(\'interview\')">下一步：去 ② 考点与面试准备 →</button>' +
             '</div>' +
-            '<div class="upload-split">' +
-              '<label class="upload-dropzone" id="resumeDropzone" ondragover="handleResumeDragOver(event)" ondragleave="handleResumeDragLeave(event)" ondrop="handleResumeDrop(event)">' +
-                '<input type="file" id="resumeFileInput" accept=".txt,.md,.pdf" style="display:none;" onchange="handleResumeFileSelect(event)" />' +
-                '<div style="font-size:22px;">📄</div>' +
-                '<div style="font-size:13.2px;font-weight:750;color:var(--ink);">选择或拖拽简历文件</div>' +
-                '<div style="font-size:11.8px;color:var(--muted);line-height:1.5;">支持 <code>.txt</code> / <code>.md</code> / 可读文本流 <code>.pdf</code></div>' +
-              '</label>' +
-              '<div style="display:flex;flex-direction:column;gap:8px;">' +
-                '<textarea id="rawResumePasteBox" class="textarea-box" rows="5" placeholder="将整份简历全文粘贴于此（用空行或「项目一/二」分隔项目，支持自动识别论文与竞赛栏），系统自动拆分为独立项目卡并执行体检..."></textarea>' +
-                '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
-                  '<span id="uploadParseHint" style="font-size:12px;color:var(--muted);">拆分后自动存入「我的简历」本地草稿。</span>' +
-                  '<button type="button" class="btn btn-primary btn-sm" onclick="parseAndImportPastedResume()">自动拆分并进入精修 →</button>' +
-                '</div>' +
-              '</div>' +
-            '</div>' +
-          '</div>' +
-
-          '<div class="flat-card-sec">' +
-            '<div style="font-size:14px;font-weight:750;color:var(--ink);margin-bottom:10px;">简历头部个人信息、主修方向与分层技能栏（实时高亮同步右侧 A4 一页纸）</div>' +
-            '<div class="profile-edit-grid">' +
-              '<label class="field-lbl"><span>姓名</span><input class="input-box" type="text" value="' + escapeHtml(p.name) + '" oninput="updateCandidateProfileField(\'name\', this.value)" /></label>' +
-              '<label class="field-lbl"><span>求职意向岗位</span><input class="input-box" type="text" value="' + escapeHtml(p.targetTitle) + '" oninput="updateCandidateProfileField(\'targetTitle\', this.value)" /></label>' +
-              '<label class="field-lbl"><span>学校 · 专业与起止时间</span><input class="input-box" type="text" value="' + escapeHtml(p.school) + '" oninput="updateCandidateProfileField(\'school\', this.value)" /></label>' +
-              '<label class="field-lbl"><span>手机号</span><input class="input-box" type="text" value="' + escapeHtml(p.phone) + '" oninput="updateCandidateProfileField(\'phone\', this.value)" /></label>' +
-              '<label class="field-lbl"><span>邮箱</span><input class="input-box" type="text" value="' + escapeHtml(p.email) + '" oninput="updateCandidateProfileField(\'email\', this.value)" /></label>' +
-              '<label class="field-lbl"><span>成绩排名 / 研究方向与主修课（选填）</span><input class="input-box" type="text" value="' + escapeHtml(p.eduDetail || "") + '" placeholder="例如：GPA 3.85/4.0（前8%）｜研究方向：推荐排序与大模型推理" oninput="updateCandidateProfileField(\'eduDetail\', this.value)" /></label>' +
-            '</div>' +
-            '<div style="margin-top:10px;">' +
-              '<label class="field-lbl"><span>专业技能概览（支持换行分条，冒号前自动加粗）</span>' +
-                '<textarea class="textarea-box" rows="2" placeholder="工程与框架：熟练掌握 Python / C++ / PyTorch...\n方向核心栈：深入理解 DIN / RankMixer / vLLM..." oninput="updateCandidateProfileField(\'skillsLine\', this.value)">' + escapeHtml(p.skillsLine) + '</textarea>' +
-              '</label>' +
-            '</div>' +
-          '</div>' +
-
-          '<div class="flat-card-sec" style="background:var(--paper);">' +
-            '<div class="sec-hd">' +
-              '<div>' +
-                '<div style="font-size:13.8px;font-weight:750;color:var(--ink);">可选附加模块（填了自动在 A4 纸渲染，留空自动隐藏不占版面）</div>' +
-                '<div style="font-size:12px;color:var(--muted);margin-top:2px;">适合有顶会论文、专利、ACM / Kaggle / KDD Cup 竞赛奖项或高星开源项目的算法岗同学</div>' +
-              '</div>' +
-              '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-                '<button type="button" class="btn ' + (pubOpen ? 'btn-subtle' : 'btn-outline') + ' btn-sm" onclick="toggleOptionalResumeModule(\'publications\')">' +
-                  (hasPub ? '✓ ' : '+ ') + '论文与专利' + (pubOpen ? ' ▲' : '') +
-                '</button>' +
-                '<button type="button" class="btn ' + (honOpen ? 'btn-subtle' : 'btn-outline') + ' btn-sm" onclick="toggleOptionalResumeModule(\'honors\')">' +
-                  (hasHon ? '✓ ' : '+ ') + '竞赛获奖与开源' + (honOpen ? ' ▲' : '') +
-                '</button>' +
-                (!hasPub && !hasHon
-                  ? '<button type="button" class="btn btn-outline btn-sm" onclick="fillSampleAcademicAndAwards()">填入论文/竞赛示例</button>'
-                  : '') +
-              '</div>' +
-            '</div>' +
-
-            (pubOpen
-              ? '<div style="margin-top:12px;display:flex;flex-direction:column;gap:5px;">' +
-                  '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12.2px;font-weight:700;color:var(--ink2);">' +
-                    '<span>论文与专利（每行一条，实时渲染至右侧 A4 纸「项目经历」下方）</span>' +
-                    (hasPub ? '<button type="button" style="border:none;background:none;color:var(--danger);cursor:pointer;font-size:12px;" onclick="clearOptionalResumeModule(\'publications\')">清空并隐藏</button>' : '') +
-                  '</div>' +
-                  '<textarea class="textarea-box" style="background:var(--panel);" rows="2" placeholder="例如：[1] 一作, &quot;Paper Title...&quot;, KDD 2026 (CCF-A) / 已公开国家发明专利 1 项" oninput="updateCandidateProfileField(\'publicationsText\', this.value)">' + escapeHtml(p.publicationsText || "") + '</textarea>' +
-                '</div>'
-              : '') +
-
-            (honOpen
-              ? '<div style="margin-top:12px;display:flex;flex-direction:column;gap:5px;">' +
-                  '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12.2px;font-weight:700;color:var(--ink2);">' +
-                    '<span>竞赛获奖与开源（每行一条，留空则自动从 A4 纸隐藏）</span>' +
-                    (hasHon ? '<button type="button" style="border:none;background:none;color:var(--danger);cursor:pointer;font-size:12px;" onclick="clearOptionalResumeModule(\'honors\')">清空并隐藏</button>' : '') +
-                  '</div>' +
-                  '<textarea class="textarea-box" style="background:var(--panel);" rows="2" placeholder="例如：KDD Cup 2026 全球 Top 2%（银牌） · ACM-ICPC 区域赛银奖 · 国家奖学金" oninput="updateCandidateProfileField(\'honorsText\', this.value)">' + escapeHtml(p.honorsText || "") + '</textarea>' +
-                '</div>'
-              : '') +
           '</div>' +
         '</div>'
       );
@@ -6191,10 +6576,17 @@
     function selectCandidateFromMenu(cid) {
       closeDemoDropdown();
       state._userForcedProjectsTab = false;
+      state.openStarterDrawer = false;
+      state.openProfileDrawer = false;
       selectCandidate(cid);
-      if (state.activeView === "resume") {
-        state.resumeSubTab = "projects";
-        renderAll();
+      state.activeView = "resume";
+      state.resumeSubTab = "projects";
+      syncUrlParams();
+      scheduleSaveDraft(false);
+      renderAll();
+      var c = getCurrentCandidate();
+      if (c && c.profile && c.profile.name) {
+        showToast("已载入「" + c.profile.name + "」示例简历（右上角可随时切回我的简历）");
       }
     }
 
@@ -6203,7 +6595,8 @@
       state._userForcedProjectsTab = false;
       selectCandidate("custom");
       state.activeView = "resume";
-      state.resumeSubTab = (state.candidates.custom && state.candidates.custom.projects.length > 0) ? "projects" : "import";
+      state.resumeSubTab = "projects";
+      state.openStarterDrawer = !(state.candidates.custom && state.candidates.custom.projects.length > 0);
       syncUrlParams();
       scheduleSaveDraft(false);
       renderAll();
@@ -6223,9 +6616,10 @@
       if (viewName === "checkup") {
         state.activeView = "resume";
         state.resumeSubTab = "checkup";
-      } else if (viewName === "projects") {
+      } else if (viewName === "projects" || viewName === "import") {
         state.activeView = "resume";
         state.resumeSubTab = "projects";
+        if (viewName === "import") state.openStarterDrawer = true;
       } else {
         state.activeView = normalizeViewName(viewName);
       }
@@ -6238,7 +6632,12 @@
 
     function openResumeAtSubTab(subTab) {
       state.activeView = "resume";
-      state.resumeSubTab = subTab;
+      if (subTab === "import") {
+        state.resumeSubTab = "projects";
+        state.openStarterDrawer = true;
+      } else {
+        state.resumeSubTab = subTab === "checkup" ? "checkup" : "projects";
+      }
       syncUrlParams();
       scheduleSaveDraft(false);
       renderAll();
@@ -6246,10 +6645,14 @@
     }
 
     function switchResumeSubTab(subTab, userForced) {
-      if (["projects", "checkup", "import"].indexOf(subTab) === -1) subTab = "projects";
+      if (subTab === "import") {
+        state.resumeSubTab = "projects";
+        state.openStarterDrawer = true;
+      } else {
+        state.resumeSubTab = subTab === "checkup" ? "checkup" : "projects";
+      }
       if (userForced) state._userForcedProjectsTab = true;
       state.activeView = "resume";
-      state.resumeSubTab = subTab;
       scheduleSaveDraft(false);
       renderNavigation();
       renderResumeView();
@@ -6283,12 +6686,16 @@
       var freshRaw = srcCands[cid] || FALLBACK_WORKBENCH_DATA.candidates[cid] || FALLBACK_WORKBENCH_DATA.candidates.custom;
       state.candidates[cid] = normalizeCandidate(freshRaw, cid);
       delete state.dirtyCandidates[cid];
+      if (cid === "custom") {
+        state.userHasCustomDraft = false;
+        state.openStarterDrawer = false;
+      }
       invalidateCandidateMeasuredHeight(cid);
       state.liveFocusTarget = null;
       state.lastLiveEditLabel = "";
       scheduleSaveDraft(true);
       renderAll();
-      showToast("已恢复「" + state.candidates[cid].profile.name + "」的默认数据");
+      showToast(cid === "custom" ? "已清空并重置「我的简历」草稿" : ("已恢复「" + state.candidates[cid].profile.name + "」的默认数据"));
     }
 
     function focusProjectCard(projId) {
@@ -6685,13 +7092,567 @@
       var updatedCustom = splitRawResumeIntoCandidate(raw);
       state.candidates.custom = updatedCustom;
       state.currentCandidateId = "custom";
+      state.userHasCustomDraft = true;
+      state.openStarterDrawer = false;
+      state.openProfileDrawer = false;
       state.activeView = "resume";
       state.resumeSubTab = "projects";
+      state.a4ViewMode = "highlight";
+      state.liveFocusTarget = {
+        type: "project",
+        projId: (updatedCustom.projects[0] && updatedCustom.projects[0].id) || "",
+        bulletIdx: -1,
+        ts: Date.now()
+      };
+      state.lastLiveEditLabel = "已自动拆解为 " + updatedCustom.projects.length + " 段项目并同步白纸";
       markCandidateDirty("custom");
       syncUrlParams();
       scheduleSaveDraft(true);
       renderAll();
-      showToast("已拆分为 " + updatedCustom.projects.length + " 段项目并生成三步修改诊断");
+      if (typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0);
+      showToast("已自动拆解为 " + updatedCustom.projects.length + " 段项目，并启动 AI 三步修改诊断");
+    }
+
+    /* 一体化起步（上传 vs 30 秒生成）、抬头折叠与阶段 2 选岗对标控制器 */
+    function openStarterInMode(mode) {
+      state.activeView = "resume";
+      state.resumeSubTab = "projects";
+      state.resumeCreateMode = mode === "generate" ? "generate" : "upload";
+      state.openStarterDrawer = true;
+      syncUrlParams();
+      scheduleSaveDraft(false);
+      renderAll();
+      if (typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0);
+    }
+
+    function toggleStarterDrawer() {
+      state.openStarterDrawer = !state.openStarterDrawer;
+      renderResumeView();
+    }
+
+    function setResumeCreateMode(mode) {
+      state.resumeCreateMode = mode === "generate" ? "generate" : "upload";
+      renderResumeView();
+    }
+
+    function toggleProfileDrawer() {
+      state.openProfileDrawer = !state.openProfileDrawer;
+      renderResumeView();
+    }
+
+    function focusProfileOrSkillsSection(target) {
+      state.activeView = "resume";
+      state.resumeSubTab = "projects";
+      if (target === "profile") state.openProfileDrawer = true;
+      renderAll();
+      setTimeout(function() {
+        var elId = target === "skills" ? "skillsAndExtrasCard" : "profileEditorCard";
+        var card = document.getElementById(elId);
+        if (card) {
+          if (card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "start" });
+          card.classList.add("flash-focus");
+          setTimeout(function() { card.classList.remove("flash-focus"); }, 1400);
+        }
+      }, 30);
+    }
+
+    function getStandardSkillStackByTrack(track) {
+      if (track === "llm") {
+        return "系统与底层算子：熟练掌握 Python / C++17 / CUDA / Triton，熟悉 GPU 存储层次（HBM/SRAM）、Nsight 剖析与算子融合\n大模型推理引擎：深入理解 MHA / GQA / MLA 显存手算账、FlashAttention、vLLM PagedAttention 分页调度及 TTFT / TPOT 尾延迟治理";
+      }
+      if (track === "agent") {
+        return "系统与推理工程：熟练掌握 Python / Go / PyTorch / vLLM / Docker，熟悉禁外网容器沙箱隔离、MCP 工具协议网关与异步采样管线\nAgent 与对齐栈：深入掌握 Agent Harness 只追加前缀缓存治理、AST 代码检索、SWE-bench pass@k / pass^k 评测及 GRPO / GDPO 后训练";
+      }
+      return "工程与框架：熟练掌握 Python / C++ / PyTorch / SQL，熟悉分布式特征流水线、Faiss / HNSW 向量索引压测与在线延迟剖析\n搜广推核心栈：深入理解 DIN / DCN-v2 / RankMixer 特征交叉、TWIN 万级长序列建模、双塔 logQ 纠偏、PLE / ESMM 概率校准与分层 A/B 实验";
+    }
+
+    function fillStandardTrackSkills() {
+      var cand = getCurrentCandidate();
+      if (!cand) return;
+      var tr = detectDefaultMentoringTrack(cand);
+      cand.profile.skillsLine = getStandardSkillStackByTrack(tr);
+      state.a4ViewMode = "highlight";
+      state.liveFocusTarget = { type: "profile", projId: "skillsLine", bulletIdx: -1, ts: Date.now() };
+      state.lastLiveEditLabel = "已填入本方向标准双行分层技能栈";
+      markCandidateDirty(cand.id);
+      scheduleSaveDraft(true);
+      renderAll();
+      showToast("已填入双行分层技能栈（可按你的真实掌握程度增删）");
+    }
+
+    function setGeneratorTrack(track) {
+      if (["sra", "llm", "agent"].indexOf(track) === -1) track = "sra";
+      state.genDraft.track = track;
+      var cand = getCurrentCandidate();
+      var roleMap = {
+        sra: "推荐算法工程师",
+        llm: "大模型推理优化工程师",
+        agent: "大模型 Agent 与强化学习工程师"
+      };
+      var jdMap = {
+        sra: "sra_rank",
+        llm: "llm_infra",
+        agent: "agent_eng"
+      };
+      var jds = getTargetJds();
+      if (cand) {
+        if (jds[jdMap[track]]) cand.selectedJdId = jdMap[track];
+        var curRole = (cand.profile.targetTitle || "").trim();
+        if (!curRole || ["推荐算法工程师", "大模型推理优化工程师", "大模型 Agent 与强化学习工程师", "算法工程师"].indexOf(curRole) !== -1) {
+          cand.profile.targetTitle = roleMap[track];
+        }
+        state.liveFocusTarget = { type: "profile", projId: "head", bulletIdx: -1, ts: Date.now() };
+        state.lastLiveEditLabel = "已切换目标方向：" + roleMap[track];
+      }
+      renderTopbar();
+      renderResumeView();
+    }
+
+    function setGeneratorExpLevel(level) {
+      if (["multi", "single", "zero"].indexOf(level) === -1) level = "multi";
+      state.genDraft.expLevel = level;
+      if (level === "multi" && state.genDraft.items.length < 2) {
+        while (state.genDraft.items.length < 2) {
+          state.genDraft.items.push({ title: "", orgAndTime: "", summary: "" });
+        }
+      }
+      renderResumeView();
+    }
+
+    function updateGeneratorItemField(idx, field, val) {
+      if (!state.genDraft.items[idx]) {
+        state.genDraft.items[idx] = { title: "", orgAndTime: "", summary: "" };
+      }
+      state.genDraft.items[idx][field] = val;
+    }
+
+    function addGeneratorProjectSlot() {
+      if (state.genDraft.items.length >= 4) return;
+      state.genDraft.items.push({ title: "", orgAndTime: "", summary: "" });
+      renderResumeView();
+    }
+
+    function removeGeneratorProjectSlot(idx) {
+      if (state.genDraft.items.length <= 2) return;
+      state.genDraft.items.splice(idx, 1);
+      renderResumeView();
+    }
+
+    function fillGeneratorSampleBriefs() {
+      var tr = (state.genDraft && state.genDraft.track) || "sra";
+      var lv = (state.genDraft && state.genDraft.expLevel) || "multi";
+      var cand = getCurrentCandidate();
+      if (cand && cand.id === "custom") {
+        if (!cand.profile.name) cand.profile.name = "林一凡";
+        if (!cand.profile.school) cand.profile.school = "电子科技大学 · 计算机科学与技术 硕士（2024.09 - 2027.06）";
+        if (!cand.profile.eduDetail) cand.profile.eduDetail = "GPA 3.84/4.0（专业前 9%）｜主修机器学习、深度学习系统与大规模分布式计算";
+        if (!cand.profile.phone) cand.profile.phone = "139-8012-5536";
+        if (!cand.profile.email) cand.profile.email = "linyifan.cs@std.uestc.edu.cn";
+      }
+
+      if (lv === "single") {
+        var singleSamples = {
+          sra: [{
+            title: "基于 MovieLens 数据集的推荐协同过滤与 MLP 排序课程实验",
+            orgAndTime: "研究生机器学习课程大作业 · 个人完成｜2025.10 - 2025.12",
+            summary: "在公开 MovieLens-1M 数据集上按时间切分复现了 ItemCF 召回与双层 MLP 排序模型，对比了不同嵌入维度的离线 AUC 与 LogLoss 表现。"
+          }],
+          llm: [{
+            title: "基于 HuggingFace 与 vLLM 的 7B 模型本地量化部署实验",
+            orgAndTime: "研究生深度学习系统课程实验 · 个人完成｜2025.10 - 2025.12",
+            summary: "在单张消费级显卡上对比了原生 PyTorch 与 vLLM 部署 Qwen-7B 的生成吞吐速度，测试了 INT4 权重量化前后的显存占用变化。"
+          }],
+          agent: [{
+            title: "基于检索增强与函数调用的课程知识库问答小助手",
+            orgAndTime: "自然语言处理课程项目 · 个人完成｜2025.10 - 2025.12",
+            summary: "用开源向量库切分课程讲义 PDF 并接入大模型 Function Calling 工具查询接口，支持多轮追问与引用出处展示。"
+          }]
+        };
+        state.genDraft.items = cloneDeep(singleSamples[tr] || singleSamples.sra);
+      } else {
+        var multiSamples = {
+          sra: [
+            {
+              title: "短视频信息流精排特征交叉与用户长序列优化",
+              orgAndTime: "某互联网平台 · 推荐算法实习生｜2026.03 - 2026.07",
+              summary: "将精排交叉网络由 DCN-v2 升级为 RankMixer 并基于 TWIN 引入用户近 5000 条行为长序列，离线 GAUC 提升 0.22%，线上观看时长正向且 P95 耗时控制在 18ms 内。"
+            },
+            {
+              title: "电商点击与下单转化多目标联合建模及概率校准",
+              orgAndTime: "实验室校企合作课题 · 核心研发｜2025.09 - 2026.01",
+              summary: "针对多任务梯度跷跷板引入双层 PLE 与对数空间 ESMM，并对 1:5 负采样做 Log-Odds 先验概率校准，把转化 PCOC 从 1.31 拉回 1.01，下单 GAUC 提升 0.18%。"
+            },
+            {
+              title: "新闻推荐冷启动双塔向量召回竞赛项目",
+              orgAndTime: "大数据算法竞赛 · 队长（Top 3%）｜2025.04 - 2025.07",
+              summary: "融合新闻文本编码与协同表征训练双塔召回，加入 logQ 批内采样纠偏与粗排半困难负样本混训，结合 Faiss 索引压测使冷启动 Recall@100 提升 3.7%。"
+            }
+          ],
+          llm: [
+            {
+              title: "长上下文大模型 MLA 低秩键值压缩与矩阵吸收推理优化",
+              orgAndTime: "某 AI 基础架构团队 · 系统算法实习生｜2026.03 - 2026.07",
+              summary: "部署 MLA 架构模型（每层单 Token 缓存 512 潜向量加 64 解耦 RoPE 共 576 维），Decode 阶段将上投影矩阵吸收进查询与输出层，32K 并发提升 2.5 倍，单步 P95 降至 28ms。"
+            },
+            {
+              title: "基于 vLLM PagedAttention 的长文档多租户问答服务调优",
+              orgAndTime: "云计算推理平台实习 · 研发实习生｜2025.09 - 2026.02",
+              summary: "启用 Block=16 分页显存、Prefix Cache 与网关一致性哈希前缀路由使文档缓存命中率达 67%，开启单步 2048 分块预填充将 Decode P95 从 89ms 压至 33ms。"
+            },
+            {
+              title: "基于 Triton 的稀疏 MoE 分组矩阵乘与 FP8 量化算子融合",
+              orgAndTime: "高性能计算实验室课题 · 核心作者｜2025.03 - 2025.08",
+              summary: "使用 Triton 编写融合路由重排与 Grouped-GEMM 算子并引入 Per-token 激活配 128×128 块级权重 FP8 量化，Batch=32 下 MoE 层耗时降低 35%，基准掉点 <0.2%。"
+            }
+          ],
+          agent: [
+            {
+              title: "代码修复智能体 Agent Harness 前缀缓存治理与 MCP 沙箱",
+              orgAndTime: "某 AI Lab · Agent 架构实习生｜2026.03 - 2026.07",
+              summary: "清除系统提示动态时间戳并固定 MCP 工具顺序改为只追加历史，Prefix Cache 命中率从 22% 升至 86%；封装禁外网容器与长日志首尾截断，SWE-bench 200 题 pass^3 达 38.5%。"
+            },
+            {
+              title: "14B 多步工具调用模型 GRPO / GDPO 强化学习后训练防刷分",
+              orgAndTime: "后训练对齐课题组 · 算法实习生｜2025.10 - 2026.02",
+              summary: "基于 vLLM 与沙箱搭 G=8 异步 GRPO 后训练省显存 38%，严格掩码环境返回 Token 并用 GDPO 分维标准化配单测通过门控消除弃答刷分，pass@1 从 34.0% 升至 41.2%。"
+            },
+            {
+              title: "仓库级 AST 语法树混合检索 MCP 服务与离线轨迹回放器",
+              orgAndTime: "智能体开源基础设施项目 · 核心贡献者｜2025.03 - 2025.08",
+              summary: "基于 Tree-sitter 构建 AST 符号引用图与 HNSW 向量做倒数秩融合（RRF），50 万行代码库 Top-10 缺陷定位召回率提升 14.2%，查询 P95 36ms。"
+            }
+          ]
+        };
+        state.genDraft.items = cloneDeep(multiSamples[tr] || multiSamples.sra);
+      }
+      renderTopbar();
+      renderResumeView();
+      showToast("已填入本方向一句话经历草稿，点右下角「✨ 一键生成一页纸初稿」即可直接成稿");
+    }
+
+    function expandOneLineSummaryToStructuredProject(rawItem, idx, track) {
+      var defaultTemplates = {
+        sra: [
+          {
+            title: "短视频信息流精排特征交叉与长序列建模优化",
+            org: "互联网推荐团队实习 / 课题｜2026.03 - 2026.07",
+            orig: "负责推荐精排模型特征交叉与用户长序列行为特征迭代，完成离线单变量消融实验与在线延迟压测。",
+            bullets: [
+              "场景规模与基线痛点：针对高并发信息流精排链路，排查原 DCN-v2 交叉层访存碎片化瓶颈及百级短序列对用户长周期兴趣遗忘问题。",
+              "核心架构与序列改造：将交叉层升级为无参数 Token Mixing 的 RankMixer，并基于 TWIN 同构检索筛选近 5000 条高相关长序列历史行为。",
+              "单变量消融与延迟边界：固定骨干做单变量离线消融，用户分组 GAUC 提升 +[待填，如 0.22%]；配合近线特征缓存将在线 P95 耗时严控在 18ms 内。"
+            ],
+            topics: ["DIN", "DCN-v2", "RankMixer", "TWIN", "GAUC", "P95", "消融实验"]
+          },
+          {
+            title: "点击与转化多目标解耦建模及负采样概率校准",
+            org: "实验室推荐算法课题 · 核心成员｜2025.09 - 2026.01",
+            orig: "针对点击与转化多任务训练跷跷板及负采样预估偏移，引入 PLE 与对数空间 ESMM 并实施概率校准。",
+            bullets: [
+              "多任务冲突与采样痛点：针对推荐场景点击与转化联合训练中的梯度跷跷板现象，以及 1:5 负采样引起的线上预估概率整体虚高问题。",
+              "解耦建模与全空间优化：采用双层 PLE 分离任务专属与共享专家缓解负迁移，结合对数空间概率连乘的 ESMM 全空间建模消除样本选择偏差。",
+              "概率校准与评估收益：基于 Log-Odds 负采样先验修正与分桶保序回归，将线上 PCOC 拉回 1.00±0.02，转化离线 GAUC 提升 +[待填，如 0.18%]。"
+            ],
+            topics: ["MMoE", "PLE", "ESMM", "GAUC", "PCOC", "消融实验"]
+          }
+        ],
+        llm: [
+          {
+            title: "长上下文大模型 MLA 低秩键值压缩与矩阵吸收推理优化",
+            org: "大模型推理架构实习 / 课题｜2026.03 - 2026.07",
+            orig: "负责长上下文大模型 MLA 注意力显存压缩与矩阵吸收部署调优，完成 32K 并发吞吐与尾延迟消融实验。",
+            bullets: [
+              "低秩潜缓存显存核算：部署 MLA 架构模型（BF16），每层单 Token 缓存 512 维潜向量加 64 维共享解耦 RoPE 共 576 元素，较 GQA-8 节省 71.9% KV 显存。",
+              "分阶段矩阵吸收路由：Prefill 显式还原 KV 调 FlashAttention 保算力吞吐，Decode 将上投影吸收进查询与输出权重免重复解压，32K 并发提升 [待填，如 2.5 倍]。",
+              "尾延迟消融与边界：固定 32K 输入做消融压测，矩阵吸收使单步 Decode P95 耗时显著下降，并按查询激活显存峰值锁定最大并发槽位防 OOM。"
+            ],
+            topics: ["MLA", "KV 缓存", "GQA", "FlashAttention", "P95", "消融实验"]
+          },
+          {
+            title: "基于 vLLM PagedAttention 的多租户长文档推理服务调优",
+            org: "云计算 / 实验室推理系统课题｜2025.09 - 2026.02",
+            orig: "基于 vLLM 部署长文档问答推理服务，优化 Prefix Cache 命中率与分块预填充混合批次尾延迟。",
+            bullets: [
+              "分页显存与前缀亲和：基于 vLLM 选定 Block=16 的 PagedAttention 配合网关前缀一致性哈希路由，显存碎片率 <4%，公共长文档缓存命中率达 [待填，如 66%]。",
+              "分块预填充混批调度：针对 16K 长输入阻塞在线流式解码的卡顿痛点，启用单步 2048 Token Chunked Prefill，大幅压降在线 Decode P95 抖动。",
+              "压测收益与折中账本：在固定混合请求分布下完成并发压测，单实例有效吞吐 QPS 提升 +[待填，如 40%]，长请求首字延迟 TTFT 增幅控制在合理预算内。"
+            ],
+            topics: ["vLLM", "PagedAttention", "Prefix Cache", "KV 缓存", "P95"]
+          }
+        ],
+        agent: [
+          {
+            title: "代码修复智能体 Agent Harness 前缀缓存治理与 MCP 沙箱隔离",
+            org: "AI Lab 智能体实习 / 开源项目｜2026.03 - 2026.07",
+            orig: "构建多轮工具调用代码智能体 Harness，治理前缀缓存失效问题并接入禁外网 MCP 容器沙箱隔离。",
+            bullets: [
+              "前缀缓存命中治理：移除系统提示动态秒级时间戳并按字典序固定 MCP 工具列表，将多轮对话改为只追加结构，Prefix Cache 命中率大幅提升至 [待填，如 85%]。",
+              "MCP 沙箱隔离与截断：基于禁外网容器与只读源码挂载执行测试命令，对超长终端输出做首尾保留截断防撑爆 KV 缓存，显著降低单轮首字延迟 TTFT。",
+              "轨迹一致性消融评测：在 SWE-bench 抽样基准开展单变量消融，确认截断策略未损缺陷定位率，同时汇报单次通过率 pass@1 与三次一致通过率 pass^3。"
+            ],
+            topics: ["Agent Harness", "Prefix Cache", "MCP 沙箱", "KV 缓存", "pass@k", "消融实验"]
+          },
+          {
+            title: "多步工具调用模型 GRPO / GDPO 强化学习后训练防刷分",
+            org: "后训练对齐实验室课题｜2025.10 - 2026.02",
+            orig: "搭建基于 vLLM 与容器沙箱的 GRPO 后训练管线，解决多维奖励直接相加引起的提前弃答刷分问题。",
+            bullets: [
+              "异步沙箱 GRPO 管线：基于 vLLM 与容器沙箱搭建组内采样 G=8 的 GRPO 后训练流程，省去 Critic 价值网络显存开销，并严格掩码环境返回观测 Token。",
+              "多维奖励解耦防刷分：针对格式、单测通过与步数惩罚直接相加引发的提前弃答刷分，改用 GDPO 分维组内标准化并以单测通过作为效率奖励硬门控。",
+              "仓库级修复消融验证：在多轮工具调用评测集对比直接加权与 GDPO，无效工具重试显著下降，pass@1 较基线提升 +[待填，如 7.0%] 且输出长度平稳。"
+            ],
+            topics: ["GRPO", "GDPO", "Agent Harness", "vLLM", "pass@k", "消融实验"]
+          }
+        ]
+      };
+
+      var tplPool = defaultTemplates[track] || defaultTemplates.sra;
+      var tpl = tplPool[idx % tplPool.length];
+      var userTitle = (rawItem && rawItem.title || "").trim();
+      var userOrg = (rawItem && rawItem.orgAndTime || "").trim();
+      var userSum = (rawItem && rawItem.summary || "").trim();
+
+      if (!userSum && !userTitle) {
+        var tplProj = normalizeProject({
+          id: "gen_proj_" + (idx + 1) + "_" + Date.now().toString(36),
+          title: tpl.title,
+          orgAndTime: tpl.org,
+          locked: false,
+          originalText: tpl.orig,
+          revisedBullets: tpl.bullets.slice(),
+          edits: [
+            {
+              before: tpl.orig,
+              diagnosis: "单句梗概缺少基线瓶颈、核心工程折中与单变量消融口径，已按工业界算法岗四要素为你生成可编辑初稿骨架。",
+              after: tpl.bullets[1],
+              explanation: "请将方括号中的占位指标替换为你真实测得的实验数值。"
+            }
+          ],
+          topicKeys: tpl.topics.slice()
+        }, idx);
+        return tplProj;
+      }
+
+      // 用户填写了自己的标题或一句话梗概：智能拆解扩写为 3 条双行四要素要点并跑本地规则诊断
+      var cleanSum = userSum.replace(/[。；;\s]+$/, "");
+      var clauses = cleanSum ? cleanSum.split(/[；;。]|，(?=离线|线上|结合|通过|并|使|在\s*\d|单步|SWE|Recall|GAUC|PCOC|pass)/).map(function(s) { return s.trim(); }).filter(Boolean) : [];
+      var titleFinal = userTitle || tpl.title;
+      var orgFinal = userOrg || "项目 / 实习经历｜2025.09 - 2026.06";
+
+      var b1, b2, b3;
+      if (clauses.length >= 3) {
+        var c0 = clauses[0];
+        var c1 = clauses[1];
+        var c2 = clauses.slice(2).join("，");
+        b1 = (/^[^：:]{2,12}[：:]/.test(c0) ? c0 : ("场景与核心改造：围绕「" + titleFinal.slice(0, 16) + "」链路，" + c0 + (c0.length < 44 ? "，解决原有基线在表达或资源效率上的瓶颈" : ""))) + "。";
+        b2 = (/^[^：:]{2,12}[：:]/.test(c1) ? c1 : ("工程方案与协同：" + c1 + (c1.length < 48 ? "，保持训练与线上推理口径严格一致以保障单变量增益可复现" : ""))) + "。";
+        b3 = (/^[^：:]{2,12}[：:]/.test(c2) ? c2 : ("消融评估与线上边界：固定骨干参数开展单变量对照消融，" + c2 + (c2.length < 46 ? "，压测尾延迟与显存均在预算内" : ""))) + "。";
+      } else if (clauses.length === 2) {
+        b1 = "场景与基线痛点：围绕「" + titleFinal.slice(0, 20) + "」业务场景，针对原有基线在表达能力、采样偏置或线上延迟/显存上的瓶颈开展迭代优化。";
+        b2 = (/^[^：:]{2,12}[：:]/.test(clauses[0]) ? clauses[0] : ("核心算法与架构方案：" + clauses[0] + (clauses[0].length < 48 ? "，对齐离线训练与线上服务特征处理口径" : ""))) + "。";
+        b3 = (/^[^：:]{2,12}[：:]/.test(clauses[1]) ? clauses[1] : ("消融收益与工程边界：" + clauses[1])) + "（建议核实固定测试集口径与 P95 耗时/显存开销）。";
+      } else {
+        var coreSentence = clauses[0] || titleFinal;
+        b1 = "场景与基线痛点：围绕「" + titleFinal.slice(0, 20) + "」核心链路，定位原有基线方案的效果瓶颈与线上延迟/显存资源约束。";
+        b2 = "核心算法与工程实现：" + coreSentence + (coreSentence.length < 48 ? "，并梳理关键模块的设计折中与训练稳定性保障策略" : "") + "。";
+        b3 = "单变量消融与线上边界：固定骨干参数开展单变量离线消融，明确核心指标独立增益，并压测在线 P95 耗时或显存边界（请填入你的真实实验数字）。";
+      }
+
+      var genPr = normalizeProject({
+        id: "gen_proj_" + (idx + 1) + "_" + Date.now().toString(36),
+        title: titleFinal,
+        orgAndTime: orgFinal,
+        locked: false,
+        originalText: userSum || titleFinal,
+        revisedBullets: [b1, b2, b3]
+      }, idx);
+
+      runLocalProjectDiagnosis(genPr);
+      // 确保保留扩写后的 3 条结构化要点（同时吸收 runLocalProjectDiagnosis 识别到的专业修正如 MLA 576维/前缀缓存）
+      var diagText = (genPr.revisedBullets || []).join("\n");
+      if (/576\s*维/.test(diagText) && !/576/.test(b2)) {
+        b2 = b2.replace(/512\s*维/, "512 维低秩潜向量 + 64 维共享解耦旋转位置键（共 576 维）");
+      }
+      genPr.revisedBullets = [b1, b2, b3];
+      if (!genPr.edits || genPr.edits.length === 0) {
+        genPr.edits = [
+          {
+            before: userSum || titleFinal,
+            diagnosis: "原始一句话梗概偏口语概括，缺少场景基线痛点、核心方法拆解与单变量消融/延迟边界三段式层次。",
+            after: b2,
+            explanation: "已自动扩写为 3 条双行一页纸要点，并关联对应 Prism 课件考点供下一步深挖。"
+          }
+        ];
+      }
+      if (!genPr.topicKeys || genPr.topicKeys.length === 0) {
+        genPr.topicKeys = tpl.topics.slice(0, 5);
+      }
+      return genPr;
+    }
+
+    function generateDraftResumeFromScratch() {
+      var gd = state.genDraft || { track: "sra", expLevel: "multi", items: [] };
+      var tr = gd.track || "sra";
+      var lv = gd.expLevel || "multi";
+
+      var currentCand = getCurrentCandidate();
+      var customCand = cloneDeep(state.candidates.custom || FALLBACK_WORKBENCH_DATA.candidates.custom);
+      if (currentCand && currentCand.id === "custom") {
+        customCand.profile = cloneDeep(currentCand.profile);
+      } else if (currentCand) {
+        // 若用户在看示例时打开“重新生成”，保留其刚改动过的字段或使用干净槽位
+        customCand.profile.name = customCand.profile.name || "";
+      }
+
+      var roleDefaultMap = {
+        sra: "推荐算法工程师",
+        llm: "大模型推理优化工程师",
+        agent: "大模型 Agent 与强化学习工程师"
+      };
+      var jdDefaultMap = { sra: "sra_rank", llm: "llm_infra", agent: "agent_eng" };
+      if (getTargetJds()[jdDefaultMap[tr]]) {
+        customCand.selectedJdId = jdDefaultMap[tr];
+      }
+
+      var hadBlankName = !(customCand.profile.name && customCand.profile.name.trim());
+      if (hadBlankName) customCand.profile.name = "你的姓名";
+      if (!customCand.profile.targetTitle || !customCand.profile.targetTitle.trim()) {
+        customCand.profile.targetTitle = roleDefaultMap[tr];
+      }
+      if (!customCand.profile.school || !customCand.profile.school.trim()) {
+        customCand.profile.school = "重点高校 · 计算机相关专业 硕士（2024.09 - 2027.06）";
+      }
+      if (!customCand.profile.skillsLine || !customCand.profile.skillsLine.trim()) {
+        customCand.profile.skillsLine = getStandardSkillStackByTrack(tr);
+      }
+
+      if (lv === "zero") {
+        var sampleBlueprints = buildMentoringSampleProjects(tr).map(function(bp, i) {
+          return normalizeProject(bp, i);
+        });
+        customCand.projects = sampleBlueprints;
+      } else if (lv === "single") {
+        var it0 = (gd.items && gd.items[0]) || { title: "", orgAndTime: "", summary: "" };
+        var singleTitle = (it0.title || "").trim() || (tr === "sra" ? "基于公开数据集的推荐排序基线复现课程实验" : (tr === "llm" ? "基于开源框架的 7B 大模型本地推理部署实验" : "基于向量检索与工具调用的课程问答助手实验"));
+        var singleOrg = (it0.orgAndTime || "").trim() || "研究生课程综合实验 · 个人完成｜2025.10 - 2025.12";
+        var singleSum = (it0.summary || "").trim() || "在公开数据集/本地环境完成了基线复现、参数对比实验与评估指标记录。";
+        var singleProj = normalizeProject({
+          id: "gen_single_" + Date.now().toString(36),
+          title: singleTitle,
+          orgAndTime: singleOrg,
+          locked: false,
+          originalText: singleSum,
+          revisedBullets: [
+            "基线复现与实验设置：" + singleSum.replace(/[。]+$/, "") + "。",
+            "参数对照与指标评估：固定训练与测试集切分口径，开展核心超参单变量对比实验并记录离线评估指标与资源占用开销。"
+          ],
+          edits: [
+            {
+              before: singleSum,
+              diagnosis: "单段课堂实验已为你规范化排版，但整份简历仅 1 段经历难以通过算法岗初筛，建议结合下方跃维 2v1 陪跑扩充 1~2 段工业级项目。",
+              after: "基线复现与实验设置：" + singleSum.replace(/[。]+$/, "") + "。",
+              explanation: "先如实写清现有课堂实验，再通过硬核实战课题填满下半页。"
+            }
+          ],
+          topicKeys: tr === "llm" ? ["KV 缓存", "vLLM", "消融实验"] : (tr === "agent" ? ["Agent Harness", "Prefix Cache", "消融实验"] : ["AUC", "GAUC", "消融实验"])
+        }, 0);
+        runLocalProjectDiagnosis(singleProj);
+        if (singleProj.revisedBullets.length < 2) {
+          singleProj.revisedBullets.push("参数对照与指标评估：固定评估切分口径开展单变量对比实验，记录核心指标变化与运行耗时开销。");
+        }
+        customCand.projects = [singleProj];
+      } else {
+        var countToGen = Math.max(2, (gd.items || []).length);
+        var builtList = [];
+        for (var k = 0; k < countToGen; k++) {
+          builtList.push(expandOneLineSummaryToStructuredProject(gd.items[k], k, tr));
+        }
+        customCand.projects = builtList;
+      }
+
+      state.candidates.custom = normalizeCandidate(customCand, "custom");
+      state.currentCandidateId = "custom";
+      state.userHasCustomDraft = true;
+      state.openStarterDrawer = false;
+      state.openProfileDrawer = hadBlankName; // 若未填真实姓名则展开顶部抬头方便顺手替换
+      state.activeView = "resume";
+      state.resumeSubTab = "projects";
+      state.a4ViewMode = "highlight";
+      state.liveFocusTarget = {
+        type: "project",
+        projId: (state.candidates.custom.projects[0] && state.candidates.custom.projects[0].id) || "",
+        bulletIdx: -1,
+        ts: Date.now()
+      };
+      state.lastLiveEditLabel = "已生成一页纸初稿并同步右侧 A4 白纸";
+      markCandidateDirty("custom");
+      syncUrlParams();
+      scheduleSaveDraft(true);
+      renderAll();
+      if (typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0);
+      showToast(
+        lv === "zero"
+          ? "已生成目标方向一页纸参考稿，可实时查看加入 2v1 陪跑课题后的整页标准"
+          : ("已为你生成 " + state.candidates.custom.projects.length + " 段结构化项目初稿，已开启 AI 与课件智能精修")
+      );
+    }
+
+    /* 阶段 2「选岗与 JD 对标」内置岗位池筛选与原地对标控制器 */
+    function setJdJobFilterTrack(track) {
+      if (["all", "sra", "llm", "agent", "urgent"].indexOf(track) === -1) track = "all";
+      state.jdJobFilterTrack = track;
+      renderResumeView();
+    }
+
+    function handleJdJobSearchInput(val) {
+      state.jdJobSearchQuery = val;
+      var activeId = (typeof document !== "undefined" && document.activeElement) ? document.activeElement.id : "";
+      var pos = activeId === "jdJobSearchInput" ? document.activeElement.selectionStart : null;
+      renderResumeView();
+      if (activeId === "jdJobSearchInput") {
+        var inp = document.getElementById("jdJobSearchInput");
+        if (inp) {
+          inp.focus();
+          if (pos !== null) {
+            try { inp.setSelectionRange(pos, pos); } catch (_) {}
+          }
+        }
+      }
+    }
+
+    function selectJobForJdBenchmarkInPlace(jobId) {
+      var job = findJobById(jobId);
+      if (!job) return;
+      var cand = getCurrentCandidate();
+      var targetJds = getTargetJds();
+
+      if (job.jdId && targetJds[job.jdId] && (!job.jdKeywords || job.jdKeywords.length === 0)) {
+        cand.selectedJdId = job.jdId;
+        cand.customJdText = "";
+      } else {
+        cand.selectedJdId = "custom_jd";
+        var baseJd = (job.jdId && targetJds[job.jdId]) ? targetJds[job.jdId].jdText : "";
+        cand.customJdText = job.jdSummary || baseJd || ("目标岗位：" + job.company + " " + job.title + "。核心技术要求：" + (job.jdKeywords || []).join("、"));
+      }
+
+      cand.customJobBanner = {
+        jobId: job.id,
+        company: job.company,
+        title: job.company + " · " + job.title,
+        summaryText: cand.customJdText,
+        keywords: (job.jdKeywords && job.jdKeywords.length > 0)
+          ? job.jdKeywords.slice()
+          : ((job.jdId && targetJds[job.jdId]) ? targetJds[job.jdId].requiredKeywords.slice() : [])
+      };
+
+      state.inspectedMissingKw = "";
+      markCandidateDirty(cand.id);
+      state.activeView = "resume";
+      state.resumeSubTab = "checkup";
+      scheduleSaveDraft(true);
+      renderAll();
+      var m = computeJdMatchForCandidate(cand);
+      showToast("已切换对标岗位：「" + job.company + " · " + job.title + "」（当前简历匹配度 " + m.pct + "%）");
     }
 
     /* 本地单段诊断规则引擎 */
@@ -8784,13 +9745,19 @@
           if (jdParam && getTargetJds()[jdParam]) {
             getCurrentCandidate().selectedJdId = jdParam;
           }
+          var modeParam = params.get("mode");
+          if (modeParam === "generate" || modeParam === "upload") {
+            state.resumeCreateMode = modeParam;
+            state.openStarterDrawer = true;
+          }
           var viewParam = params.get("view");
           if (viewParam === "checkup") {
             state.activeView = "resume";
             state.resumeSubTab = "checkup";
-          } else if (viewParam === "projects") {
+          } else if (viewParam === "projects" || viewParam === "import") {
             state.activeView = "resume";
             state.resumeSubTab = "projects";
+            if (viewParam === "import") state.openStarterDrawer = true;
           } else if (viewParam && ["today", "resume", "interview", "jobs"].indexOf(viewParam) !== -1) {
             state.activeView = viewParam;
           } else {
