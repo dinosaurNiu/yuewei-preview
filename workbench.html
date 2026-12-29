@@ -1177,7 +1177,95 @@
       background: #ffffff;
     }
 
-    /* 真实 A4 纸张（96DPI 标准 A4 = 794px × 1123px），屏幕与打印 PDF 100% 共用同一宽度与字号 */
+    /* 三挡智能一页密度胶囊开关 & 多版本快照菜单 */
+    .a4-density-pills {
+      display: inline-flex;
+      background: rgba(20, 22, 28, 0.07);
+      border-radius: 7px;
+      padding: 2px;
+      gap: 1px;
+    }
+
+    html[data-color-mode="dark"] .a4-density-pills {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .a4-density-pills.dark-pills {
+      background: #232731;
+    }
+
+    .a4-density-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink2);
+      font-size: 11.4px;
+      font-weight: 650;
+      font-family: inherit;
+      padding: 3px 7px;
+      border-radius: 5px;
+      cursor: pointer;
+      line-height: 1.2;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .a4-density-pills.dark-pills .a4-density-btn {
+      color: #a8afbd;
+    }
+
+    .a4-density-btn.active {
+      background: var(--panel);
+      color: var(--ink);
+      font-weight: 750;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .a4-density-pills.dark-pills .a4-density-btn.active {
+      background: #353b49;
+      color: #f5e3be;
+    }
+
+    .wb-version-menu {
+      width: 268px;
+    }
+
+    .wb-ver-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      color: var(--ink);
+      transition: background-color 0.12s ease;
+    }
+
+    .wb-ver-item:hover {
+      background: var(--panel-soft);
+    }
+
+    .wb-ver-item.active {
+      background: var(--gold-bg);
+      color: var(--gold-deep);
+    }
+
+    .wb-ver-del {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+      padding: 2px 5px;
+      border-radius: 5px;
+      flex-shrink: 0;
+    }
+
+    .wb-ver-del:hover {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    /* 真实 A4 纸张（96DPI 标准 A4 = 794px × 1123px），屏幕与打印 PDF 100% 共用同一宽度与三挡密度参数 */
     .a4-paper-sheet {
       width: 794px !important;
       min-width: 794px !important;
@@ -1192,6 +1280,83 @@
       transform-origin: top left;
       position: relative;
       box-sizing: border-box;
+    }
+
+    /* 紧凑一页挡（Magic Fit：约 47 行容量，适合 3 段项目 + 论文竞赛干货多的硕博简历） */
+    .a4-paper-sheet.density-compact {
+      padding: 28px 40px 30px;
+      font-size: 12.1px;
+      line-height: 1.45;
+    }
+    .a4-paper-sheet.density-compact .a4-p-head {
+      padding-bottom: 7px;
+      margin-bottom: 9px;
+    }
+    .a4-paper-sheet.density-compact .a4-p-name {
+      font-size: 21.5px;
+    }
+    .a4-paper-sheet.density-compact .a4-p-target {
+      font-size: 12.6px;
+      margin-top: 3px;
+    }
+    .a4-paper-sheet.density-compact .a4-p-contact {
+      font-size: 11.6px;
+    }
+    .a4-paper-sheet.density-compact .a4-p-sec {
+      margin-bottom: 9px;
+    }
+    .a4-paper-sheet.density-compact .a4-p-sec-title {
+      font-size: 13.1px;
+      padding-bottom: 2px;
+      margin-bottom: 5px;
+    }
+    .a4-paper-sheet.density-compact .a4-p-proj-block {
+      margin-bottom: 6px;
+    }
+    .a4-paper-sheet.density-compact .a4-p-row {
+      font-size: 12.7px;
+      margin-top: 3px;
+    }
+    .a4-paper-sheet.density-compact .a4-p-row .a4-p-time {
+      font-size: 11.6px;
+    }
+    .a4-paper-sheet.density-compact .a4-p-bullets {
+      margin: 2.5px 0 4px 16px;
+    }
+    .a4-paper-sheet.density-compact .a4-p-bullets li {
+      margin-bottom: 2px;
+    }
+
+    /* 舒展一页挡（约 34 行容量，适合 1~2 段精选项目避免版面空旷） */
+    .a4-paper-sheet.density-airy {
+      padding: 48px 54px 50px;
+      font-size: 13.8px;
+      line-height: 1.66;
+    }
+    .a4-paper-sheet.density-airy .a4-p-head {
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+    }
+    .a4-paper-sheet.density-airy .a4-p-name {
+      font-size: 25.5px;
+    }
+    .a4-paper-sheet.density-airy .a4-p-sec {
+      margin-bottom: 17px;
+    }
+    .a4-paper-sheet.density-airy .a4-p-sec-title {
+      font-size: 14.8px;
+      padding-bottom: 4px;
+      margin-bottom: 9px;
+    }
+    .a4-paper-sheet.density-airy .a4-p-proj-block {
+      margin-bottom: 12px;
+    }
+    .a4-paper-sheet.density-airy .a4-p-row {
+      font-size: 14.2px;
+      margin-top: 6px;
+    }
+    .a4-paper-sheet.density-airy .a4-p-bullets li {
+      margin-bottom: 5px;
     }
 
     .a4-p-head {
@@ -1742,14 +1907,19 @@
   <!-- 手机端全屏 A4 纸张等比缩放预览弹窗 -->
   <div id="mobileA4Modal" class="mobile-a4-modal">
     <div class="mobile-a4-modal-hd">
-      <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-        <strong style="font-size:13.5px;white-space:nowrap;">一页纸简历预览</strong>
-        <span id="mobileModalFitBadge" class="wb-ink-badge ok">794px 真实 A4</span>
+      <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+        <strong style="font-size:13px;white-space:nowrap;">一页纸预览</strong>
+        <span id="mobileModalFitBadge" class="wb-ink-badge ok">严格一页</span>
       </div>
-      <div style="display:flex;align-items:center;gap:6px;">
-        <button type="button" id="mobileZoomToggleBtn" class="wb-top-btn" style="height:28px;background:#232731;color:#eceef2;border-color:rgba(255,255,255,0.16);" onclick="toggleMobileA4Zoom()">放大看字</button>
-        <button type="button" class="wb-top-btn" style="height:28px;background:#d4a857;color:#14161a;border-color:#d4a857;font-weight:750;" onclick="exportCleanA4Pdf()">导出 PDF</button>
-        <button type="button" class="wb-top-btn" style="height:28px;background:transparent;color:#eceef2;border-color:rgba(255,255,255,0.2);" onclick="closeMobileA4Modal()">✕ 关闭</button>
+      <div style="display:flex;align-items:center;gap:5px;">
+        <div class="a4-density-pills dark-pills" role="group" aria-label="移动端一页密度">
+          <button type="button" id="mobDensityBtn_compact" class="a4-density-btn" onclick="setA4Density('compact')">紧凑</button>
+          <button type="button" id="mobDensityBtn_standard" class="a4-density-btn active" onclick="setA4Density('standard')">标准</button>
+          <button type="button" id="mobDensityBtn_airy" class="a4-density-btn" onclick="setA4Density('airy')">舒展</button>
+        </div>
+        <button type="button" id="mobileZoomToggleBtn" class="wb-top-btn" style="height:27px;padding:0 8px;background:#232731;color:#eceef2;border-color:rgba(255,255,255,0.16);" onclick="toggleMobileA4Zoom()">放大</button>
+        <button type="button" class="wb-top-btn" style="height:27px;padding:0 8px;background:#d4a857;color:#14161a;border-color:#d4a857;font-weight:750;" onclick="exportCleanA4Pdf()">PDF</button>
+        <button type="button" class="wb-top-btn" style="height:27px;padding:0 8px;background:transparent;color:#eceef2;border-color:rgba(255,255,255,0.2);" onclick="closeMobileA4Modal()">✕</button>
       </div>
     </div>
     <div id="mobileA4ModalBody" class="mobile-a4-modal-body" onclick="if(event.target===this)closeMobileA4Modal()">
@@ -2154,8 +2324,12 @@
         phone: p.phone || "",
         email: p.email || "",
         targetTitle: p.targetTitle || p.role || "算法工程师",
-        skillsLine: p.skillsLine || p.skills || ""
+        skillsLine: p.skillsLine || p.skills || "",
+        publicationsText: typeof p.publicationsText === "string" ? p.publicationsText : "",
+        honorsText: typeof p.honorsText === "string" ? p.honorsText : ""
       };
+      c.a4Density = ["compact", "standard", "airy"].indexOf(c.a4Density) !== -1 ? c.a4Density : "standard";
+      c.activeSnapshotId = typeof c.activeSnapshotId === "string" ? c.activeSnapshotId : "";
       c.selectedJdId = c.selectedJdId || c.defaultJdId;
       c.customJdText = c.customJdText || "";
       c.customJobBanner = c.customJobBanner || null;
@@ -2289,10 +2463,13 @@
       resumeSubTab: "projects",       // "projects" (逐段精修) | "checkup" (全局体检与JD对标) | "import" (导入与个人信息)
       interviewSubTab: "topics",      // "topics" (考点学习与算盘) | "questions" (项目追问与真题) | "summary" (口述稿与面试总结)
       demoDropdownOpen: false,
+      versionDropdownOpen: false,
 
       currentCandidateId: "rec_rankmixer",
       candidates: {},
       dirtyCandidates: {},
+      resumeSnapshots: [],            // 本地多方向简历版本快照列表
+      openOptionalModuleMap: {},      // 控制可选论文/竞赛折叠栏展开状态
       runtimeExtraTopics: {},
       masteredTopics: {},
       practiceRecords: {},
@@ -2424,6 +2601,7 @@
           interviewSubTab: state.interviewSubTab,
           currentCandidateId: state.currentCandidateId,
           editedCandidates: editedMap,
+          resumeSnapshots: state.resumeSnapshots,
           runtimeExtraTopics: state.runtimeExtraTopics,
           masteredTopics: state.masteredTopics,
           practiceRecords: state.practiceRecords,
@@ -2481,6 +2659,9 @@
             }
             if (saved.currentCandidateId && state.candidates[saved.currentCandidateId]) {
               state.currentCandidateId = saved.currentCandidateId;
+            }
+            if (Array.isArray(saved.resumeSnapshots)) {
+              state.resumeSnapshots = saved.resumeSnapshots;
             }
             if (saved.runtimeExtraTopics && typeof saved.runtimeExtraTopics === "object") {
               state.runtimeExtraTopics = saved.runtimeExtraTopics;
@@ -2615,7 +2796,12 @@
        ------------------------------------------------------------------------- */
     function getCandidateFullResumeText(cand) {
       if (!cand) return "";
-      var chunks = [cand.profile.targetTitle || "", cand.profile.skillsLine || ""];
+      var chunks = [
+        cand.profile.targetTitle || "",
+        cand.profile.skillsLine || "",
+        cand.profile.publicationsText || "",
+        cand.profile.honorsText || ""
+      ];
       (cand.projects || []).forEach(function(pr) {
         chunks.push(pr.title || "");
         chunks.push(pr.orgAndTime || "");
@@ -2806,19 +2992,33 @@
       };
     }
 
-    /* 对齐真实 794px A4 纸宽度的字数与行数测算 */
-    function measureBulletLineInfo(text) {
+    /* 对齐真实 794px A4 纸三挡密度的字数与单页容量参数 */
+    var A4_DENSITY_PRESETS = {
+      compact: { charsPerLine: 56, maxLines: 47, label: "紧凑" },
+      standard: { charsPerLine: 50, maxLines: 40, label: "标准" },
+      airy: { charsPerLine: 47, maxLines: 34, label: "舒展" }
+    };
+
+    function getCandidateDensityConfig(cand) {
+      cand = cand || getCurrentCandidate();
+      var d = (cand && cand.a4Density) || "standard";
+      return A4_DENSITY_PRESETS[d] || A4_DENSITY_PRESETS.standard;
+    }
+
+    function measureBulletLineInfo(text, cand) {
+      var cfg = getCandidateDensityConfig(cand);
+      var charsPerLine = cfg.charsPerLine;
       var clean = String(text || "").trim();
       var len = clean.length;
       if (len === 0) {
         return { chars: 0, lines: 0, isOver: false, label: "0 字 · 请输入本条要点" };
       }
-      var lines = Math.max(1, Math.ceil(len / CHARS_PER_A4_LINE));
+      var lines = Math.max(1, Math.ceil(len / charsPerLine));
       if (lines <= 2) {
         var rangeText = lines === 1 ? ("1 行（" + len + " 字）· 精炼") : ("2 行内（" + len + " 字）· 合适");
         return { chars: len, lines: lines, isOver: false, label: rangeText };
       }
-      var trimHint = Math.max(6, len - CHARS_PER_A4_LINE * 2 + 2);
+      var trimHint = Math.max(6, len - charsPerLine * 2 + 2);
       return {
         chars: len,
         lines: lines,
@@ -2829,6 +3029,8 @@
 
     function estimateCandidateA4Usage(cand) {
       cand = cand || getCurrentCandidate();
+      var cfg = getCandidateDensityConfig(cand);
+      var maxLines = cfg.maxLines;
       var totalLines = 4;
       totalLines += 3;
       var projects = cand.projects || [];
@@ -2842,22 +3044,39 @@
           var bullets = pr.revisedBullets || [];
           bullets.forEach(function(b) {
             totalBullets += 1;
-            var info = measureBulletLineInfo(b);
+            var info = measureBulletLineInfo(b, cand);
             totalLines += info.lines;
             if (info.isOver) over2LineBullets += 1;
           });
         });
       }
 
-      var skillsInfo = measureBulletLineInfo(cand.profile.skillsLine || "");
+      var pubLines = parseMultilineBullets(cand.profile.publicationsText);
+      if (pubLines.length > 0) {
+        totalLines += 2;
+        pubLines.forEach(function(l) {
+          totalLines += measureBulletLineInfo(l, cand).lines;
+        });
+      }
+
+      var honorLines = parseMultilineBullets(cand.profile.honorsText);
+      if (honorLines.length > 0) {
+        totalLines += 2;
+        honorLines.forEach(function(l) {
+          totalLines += measureBulletLineInfo(l, cand).lines;
+        });
+      }
+
+      var skillsInfo = measureBulletLineInfo(cand.profile.skillsLine || "", cand);
       totalLines += 2 + Math.max(1, skillsInfo.lines);
 
-      var pct = Math.round((totalLines / A4_MAX_LINES) * 100);
-      var isOver = totalLines > A4_MAX_LINES || Boolean(state.physicalA4Overflow);
-      var isTooShort = totalLines < 22;
+      var pct = Math.round((totalLines / maxLines) * 100);
+      var isOver = totalLines > maxLines || Boolean(state.physicalA4Overflow);
+      var isTooShort = totalLines < Math.round(maxLines * 0.55);
       return {
         totalLines: totalLines,
-        maxLines: A4_MAX_LINES,
+        maxLines: maxLines,
+        densityLabel: cfg.label,
         pct: pct,
         totalProjects: projects.length,
         totalBullets: totalBullets,
@@ -2969,22 +3188,22 @@
         pageCheck = {
           status: "danger",
           badge: "超出一页风险",
-          shortPill: "篇幅 " + a4.totalLines + "/40 行 ⚠️",
-          detail: "共 " + a4.totalProjects + " 段项目、" + a4.totalBullets + " 条要点，预计约 " + a4.totalLines + " 行（" + a4.pct + "%），有 " + a4.over2LineBullets + " 条超过 2 行，建议收紧。"
+          shortPill: "篇幅 " + a4.totalLines + "/" + a4.maxLines + " 行 ⚠️",
+          detail: "当前「" + a4.densityLabel + "」密度下预计约 " + a4.totalLines + " 行（容量 " + a4.maxLines + " 行，" + a4.pct + "%）。可切换右侧白纸顶栏「紧凑」密度一键压回一页，或精简超过 2 行的长句。"
         };
       } else if (a4.isTooShort) {
         pageCheck = {
           status: "warn",
           badge: "偏短留白多",
           shortPill: "篇幅 " + a4.pct + "%（偏短）",
-          detail: "预计约 " + a4.totalLines + " 行（占单页约 " + a4.pct + "%），留白偏多，建议补充对照实验与线上耗时边界。"
+          detail: "预计约 " + a4.totalLines + " 行（占单页约 " + a4.pct + "%），留白偏多，可切为「舒展」密度或补充对照实验、论文与获奖细节。"
         };
       } else {
         pageCheck = {
           status: "ok",
           badge: "严格一页 (" + a4.pct + "%)",
-          shortPill: "篇幅 " + a4.totalLines + "/40 行 ✓",
-          detail: "预计占真实 A4 纸约 " + a4.pct + "%（约 " + a4.totalLines + " / " + a4.maxLines + " 行），严格控制在一页内。"
+          shortPill: "篇幅 " + a4.totalLines + "/" + a4.maxLines + " 行 ✓",
+          detail: "「" + a4.densityLabel + "」密度下预计占真实 A4 纸约 " + a4.pct + "%（约 " + a4.totalLines + " / " + a4.maxLines + " 行），严格控制在一页内。"
         };
       }
 
@@ -3516,6 +3735,7 @@
     function buildA4ResumeInnerHtml(cand, a4Usage) {
       cand = cand || getCurrentCandidate();
       a4Usage = a4Usage || estimateCandidateA4Usage(cand);
+      var density = cand.a4Density || "standard";
       var p = cand.profile || {};
       var schoolRaw = p.school || "";
       var schoolLeft = schoolRaw;
@@ -3541,8 +3761,28 @@
         );
       }).join("");
 
+      var pubLines = parseMultilineBullets(p.publicationsText);
+      var publicationsSecHtml = pubLines.length > 0
+        ? '<div class="a4-p-sec">' +
+            '<div class="a4-p-sec-title">论文与专利</div>' +
+            '<ul class="a4-p-bullets">' +
+              pubLines.map(function(line) { return '<li>' + formatBulletWithBoldPrefix(line) + '</li>'; }).join("") +
+            '</ul>' +
+          '</div>'
+        : '';
+
+      var honorLines = parseMultilineBullets(p.honorsText);
+      var honorsSecHtml = honorLines.length > 0
+        ? '<div class="a4-p-sec">' +
+            '<div class="a4-p-sec-title">竞赛获奖与开源</div>' +
+            '<ul class="a4-p-bullets">' +
+              honorLines.map(function(line) { return '<li>' + formatBulletWithBoldPrefix(line) + '</li>'; }).join("") +
+            '</ul>' +
+          '</div>'
+        : '';
+
       return (
-        '<div class="a4-paper-sheet">' +
+        '<div class="a4-paper-sheet density-' + escapeHtml(density) + '">' +
           '<div class="a4-p-head">' +
             '<div>' +
               '<div class="a4-p-name">' + escapeHtml(p.name || "候选人姓名") + '</div>' +
@@ -3566,6 +3806,9 @@
             (projectsHtml || '<div style="color:#6e727c;font-size:12.5px;padding:8px 0;">（暂无项目条目，可在左侧新增或粘贴整份简历自动拆分）</div>') +
           '</div>' +
 
+          publicationsSecHtml +
+          honorsSecHtml +
+
           '<div class="a4-p-sec">' +
             '<div class="a4-p-sec-title">专业技能</div>' +
             '<ul class="a4-p-bullets">' +
@@ -3574,7 +3817,7 @@
           '</div>' +
 
           (a4Usage.isOver
-            ? '<div class="a4-page-cutline">▲ A4 单页底线（297mm）· 当前内容已超出单页安全区，打印将折入第 2 页，请精简上方长句 ▲</div>'
+            ? '<div class="a4-page-cutline">▲ A4 单页底线（297mm）· 当前内容已超出单页安全区，可切换上方「紧凑」密度或精简长句 ▲</div>'
             : '') +
         '</div>'
       );
@@ -3633,14 +3876,14 @@
       if (printMount) printMount.innerHTML = paperHtml;
 
       syncAllA4Scales();
-      // 结合真实 DOM 高度二次校准超页提示
+      syncMobileModalDensityUi();
       var finalOver = a4.isOver || state.physicalA4Overflow;
 
       var badgeEl = document.getElementById("a4FitStatusBadge");
       if (badgeEl) {
         badgeEl.className = finalOver ? "wb-badge urgent" : "wb-badge ok";
         badgeEl.textContent = finalOver
-          ? ("⚠️ 超页风险 · " + a4.totalLines + " 行")
+          ? ("⚠️ 超页风险 · " + a4.totalLines + "/" + a4.maxLines + " 行")
           : ("严格一页 · " + a4.pct + "%");
       }
 
@@ -3656,6 +3899,66 @@
       }
     }
 
+    function buildVersionSnapshotDropdownHtml(cand) {
+      var snaps = state.resumeSnapshots || [];
+      var activeSnap = null;
+      if (cand.activeSnapshotId) {
+        for (var i = 0; i < snaps.length; i++) {
+          if (snaps[i].id === cand.activeSnapshotId) { activeSnap = snaps[i]; break; }
+        }
+      }
+      var btnLabel = activeSnap
+        ? ("🗂️ " + activeSnap.name)
+        : ("🗂️ 版本快照" + (snaps.length > 0 ? (" (" + snaps.length + ")") : ""));
+
+      var defaultNewName = cand.customJobBanner
+        ? (cand.customJobBanner.company + "定制版")
+        : ((cand.profile.targetTitle || "主简历").split(/[（(·\s]/)[0].slice(0, 10) + "版");
+
+      var listHtml = snaps.length === 0
+        ? '<div style="padding:6px 9px;font-size:12px;color:var(--muted);line-height:1.5;">暂未保存版本快照。可针对搜广推、大模型或特定公司分别保存多份投递版本。</div>'
+        : snaps.map(function(sn) {
+            var isAct = activeSnap && activeSnap.id === sn.id;
+            return (
+              '<div class="wb-ver-item' + (isAct ? ' active' : '') + '" onclick="loadResumeSnapshot(\'' + escapeHtml(sn.id) + '\')">' +
+                '<div style="min-width:0;flex:1;">' +
+                  '<div style="font-size:12.6px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
+                    (isAct ? '✓ ' : '') + escapeHtml(sn.name) +
+                  '</div>' +
+                  '<div style="font-size:11px;color:var(--muted);">匹配 ' + (sn.jdPct || 0) + '% · ' + escapeHtml(sn.savedAt || "") + '</div>' +
+                '</div>' +
+                '<button type="button" class="wb-ver-del" title="删除此快照" onclick="deleteResumeSnapshot(\'' + escapeHtml(sn.id) + '\', event)">✕</button>' +
+              '</div>'
+            );
+          }).join("");
+
+      return (
+        '<div class="wb-dropdown-wrap" id="versionMenuContainer">' +
+          '<button type="button" class="btn btn-outline btn-sm" onclick="toggleVersionDropdown(event)">' +
+            '<span>' + escapeHtml(btnLabel) + '</span>' +
+            '<span style="font-size:10px;opacity:0.75;">▾</span>' +
+          '</button>' +
+          '<div id="wbVersionDropdownMenu" class="wb-demo-menu wb-version-menu' + (state.versionDropdownOpen ? ' open' : '') + '" onclick="event.stopPropagation()">' +
+            '<div class="wb-menu-label">已保存的多方向简历快照 (' + snaps.length + ')</div>' +
+            listHtml +
+            (activeSnap
+              ? '<div style="padding:4px 6px 2px;"><button type="button" class="btn btn-subtle btn-sm" style="width:100%;" onclick="overwriteActiveResumeSnapshot()">💾 更新覆盖「' + escapeHtml(activeSnap.name) + '」</button></div>'
+              : '') +
+            '<div class="wb-menu-sep"></div>' +
+            '<div class="wb-menu-label">将当前简历另存为新版本</div>' +
+            '<div style="padding:2px 6px;display:flex;flex-wrap:wrap;gap:4px;">' +
+              '<button type="button" class="quick-chip" style="font-size:11.2px;padding:2px 8px;" onclick="prefillSnapshotNameInput(\'搜广推投递版\')">搜广推投递版</button>' +
+              '<button type="button" class="quick-chip" style="font-size:11.2px;padding:2px 8px;" onclick="prefillSnapshotNameInput(\'大模型·Agent投递版\')">大模型·Agent投递版</button>' +
+            '</div>' +
+            '<div style="padding:4px 6px 6px;display:flex;gap:5px;">' +
+              '<input id="newSnapshotNameInp" class="input-box" style="flex:1;height:30px;font-size:12.2px;" type="text" value="' + escapeHtml(defaultNewName) + '" placeholder="输入版本名称..." onkeydown="if(event.key===\'Enter\')saveNewResumeSnapshot()" />' +
+              '<button type="button" class="btn btn-primary btn-sm" style="height:30px;padding:0 10px;" onclick="saveNewResumeSnapshot()">保存</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
     /* -------------------------------------------------------------------------
        7. 视图 ①：简历精修（体检 + 项目逐段精修一体化 + 右侧 794px 真实 A4 纸）
        ------------------------------------------------------------------------- */
@@ -3666,17 +3969,17 @@
       var cand = sum.cand;
       var report = runMillisecondResumeCheckup(cand);
       var a4 = report.a4;
+      var curDensity = cand.a4Density || "standard";
 
-      // 若当前候选人尚无任何项目（如首次切到「我的简历」），默认停在导入页
       var activeTab = state.resumeSubTab;
       if (cand.projects.length === 0 && activeTab === "projects" && !state._userForcedProjectsTab) {
         activeTab = "import";
         state.resumeSubTab = "import";
       }
 
-      // 岗位定向定制横幅（从第 ③ 步跳入时展示，仅 1 层边框）
       var customJobBannerHtml = "";
       if (cand.customJobBanner) {
+        var snapSuggestedName = cand.customJobBanner.company + "定制版";
         customJobBannerHtml =
           '<div class="health-strip" style="background:var(--gold-bg);border-color:var(--gold-line);">' +
             '<div style="font-size:13px;color:var(--ink);">' +
@@ -3684,7 +3987,8 @@
               '（匹配度 <strong>' + sum.jdMatch.pct + '%</strong>' +
               (sum.jdMatch.missing.length > 0 ? (' · 待关注：' + escapeHtml(sum.jdMatch.missing.slice(0, 4).join("、"))) : ' · 核心词已全覆盖') + '）' +
             '</div>' +
-            '<div style="display:flex;gap:6px;align-items:center;">' +
+            '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
+              '<button type="button" class="btn btn-outline btn-sm" onclick="saveNewResumeSnapshot(\'' + escapeHtml(snapSuggestedName) + '\')">+ 存为该岗快照</button>' +
               '<button type="button" class="btn btn-outline btn-sm" onclick="switchResumeSubTab(\'checkup\')">看 JD 详情</button>' +
               '<button type="button" class="btn btn-primary btn-sm" onclick="exportCleanA4Pdf()">导出该岗 PDF</button>' +
               '<button type="button" class="btn btn-outline btn-sm" onclick="clearCustomJobBanner()">✕</button>' +
@@ -3703,7 +4007,7 @@
 
       var splitCls = "resume-split-layout" + (state.previewCollapsed ? " preview-collapsed" : "");
       var a4BadgeHtml = a4.isOver
-        ? '<span id="a4FitStatusBadge" class="wb-badge urgent">⚠️ 超页风险 · ' + a4.totalLines + ' 行</span>'
+        ? '<span id="a4FitStatusBadge" class="wb-badge urgent">⚠️ 超页风险 · ' + a4.totalLines + '/' + a4.maxLines + ' 行</span>'
         : '<span id="a4FitStatusBadge" class="wb-badge ok">严格一页 · ' + a4.pct + '%</span>';
 
       el.innerHTML =
@@ -3714,8 +4018,9 @@
             '<button type="button" class="seg-btn' + (activeTab === "import" ? " active" : "") + '" onclick="switchResumeSubTab(\'import\')">导入与个人信息</button>' +
           '</div>' +
           '<div class="view-hd-actions">' +
+            buildVersionSnapshotDropdownHtml(cand) +
             (activeTab === "projects" ? '<button type="button" class="btn btn-outline btn-sm" onclick="addNewProjectCard()">+ 新增项目</button>' : '') +
-            '<button type="button" class="btn btn-outline btn-sm desktop-preview-toggle-btn" onclick="toggleRightPreviewPane()">' + (state.previewCollapsed ? "展开右侧一页纸" : "收起白纸") + '</button>' +
+            '<button type="button" class="btn btn-outline btn-sm desktop-preview-toggle-btn" onclick="toggleRightPreviewPane()">' + (state.previewCollapsed ? "展开一页纸" : "收起白纸") + '</button>' +
             '<button type="button" class="btn btn-primary btn-sm" onclick="switchView(\'interview\')">改好去 ② 考点与面试 →</button>' +
           '</div>' +
         '</div>' +
@@ -3730,12 +4035,17 @@
           '<aside class="a4-preview-col" aria-label="真实 A4 一页纸实时预览">' +
             '<div class="a4-toolbar">' +
               '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
-                '<strong style="font-size:12.8px;color:var(--ink);">A4 一页纸 (794px 等比)</strong>' +
+                '<strong style="font-size:12.5px;color:var(--ink);">A4 一页纸</strong>' +
                 a4BadgeHtml +
               '</div>' +
-              '<div style="display:flex;gap:5px;">' +
-                '<button type="button" class="btn btn-outline btn-sm" style="padding:4px 9px;font-size:12px;" onclick="copyFullCleanResumeText()">复制全文</button>' +
-                '<button type="button" class="btn btn-primary btn-sm" style="padding:4px 10px;font-size:12px;" onclick="exportCleanA4Pdf()">导出 PDF</button>' +
+              '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">' +
+                '<div class="a4-density-pills" role="group" aria-label="A4 一页排版密度">' +
+                  '<button type="button" class="a4-density-btn' + (curDensity === "compact" ? " active" : "") + '" title="紧凑智能一页（约47行容量）" onclick="setA4Density(\'compact\')">紧凑</button>' +
+                  '<button type="button" class="a4-density-btn' + (curDensity === "standard" ? " active" : "") + '" title="标准一页密度（约40行容量）" onclick="setA4Density(\'standard\')">标准</button>' +
+                  '<button type="button" class="a4-density-btn' + (curDensity === "airy" ? " active" : "") + '" title="舒展一页密度（约34行容量）" onclick="setA4Density(\'airy\')">舒展</button>' +
+                '</div>' +
+                '<button type="button" class="btn btn-outline btn-sm" style="padding:4px 8px;font-size:11.8px;" onclick="copyFullCleanResumeText()">复制</button>' +
+                '<button type="button" class="btn btn-primary btn-sm" style="padding:4px 9px;font-size:11.8px;" onclick="exportCleanA4Pdf()">导出 PDF</button>' +
               '</div>' +
             '</div>' +
             '<div id="a4DesktopViewport" class="a4-scale-viewport">' +
@@ -3752,12 +4062,16 @@
     /* 子分段 A：项目逐段精修（顶部带单行实时体检胶囊条 + Diff 式三步诊断 + 底部轻巧跳转） */
     function renderResumeProjectsSegmentHtml(cand, sum, report) {
       var jdCls = sum.jdMatch.pct >= 75 ? "ok" : (sum.jdMatch.pct >= 45 ? "warn" : "danger");
+      var quickCompactBtn = (report.a4.isOver && cand.a4Density !== "compact")
+        ? '<button type="button" class="health-pill warn" onclick="setA4Density(\'compact\')" title="微调字号与段距一键压回一页纸">✨ 一键紧凑压回一页</button>'
+        : '';
       var healthStripHtml =
         '<div class="health-strip">' +
           '<div class="health-pills">' +
             '<span style="font-size:12px;font-weight:750;color:var(--muted);margin-right:2px;">实时体检：</span>' +
             '<button type="button" class="health-pill ' + jdCls + '" onclick="switchResumeSubTab(\'checkup\')" title="点击查看 JD 匹配详情">JD 匹配 ' + sum.jdMatch.pct + '%</button>' +
             '<button type="button" class="health-pill ' + report.pageCheck.status + '" onclick="switchResumeSubTab(\'checkup\')">' + escapeHtml(report.pageCheck.shortPill) + '</button>' +
+            quickCompactBtn +
             '<button type="button" class="health-pill ' + report.quantCheck.status + '" onclick="switchResumeSubTab(\'checkup\')">' + escapeHtml(report.quantCheck.shortPill) + '</button>' +
             '<button type="button" class="health-pill ' + report.causalCheck.status + '" onclick="switchResumeSubTab(\'checkup\')">' + escapeHtml(report.causalCheck.shortPill) + '</button>' +
           '</div>' +
@@ -4070,9 +4384,18 @@
       );
     }
 
-    /* 子分段 C：导入简历与个人信息（右侧实时同步 A4 纸抬头与技能栏） */
+    /* 子分段 C：导入简历与个人信息（右侧实时同步 A4 纸抬头、可选论文竞赛栏与技能栏） */
     function renderResumeImportSegmentHtml(cand) {
       var p = cand.profile || {};
+      var hasPub = Boolean(p.publicationsText && p.publicationsText.trim());
+      var hasHon = Boolean(p.honorsText && p.honorsText.trim());
+      var pubOpen = state.openOptionalModuleMap[cand.id + "_publications"] !== undefined
+        ? state.openOptionalModuleMap[cand.id + "_publications"]
+        : hasPub;
+      var honOpen = state.openOptionalModuleMap[cand.id + "_honors"] !== undefined
+        ? state.openOptionalModuleMap[cand.id + "_honors"]
+        : hasHon;
+
       return (
         '<div class="flat-card">' +
           '<div class="flat-card-sec">' +
@@ -4088,7 +4411,7 @@
                 '<div style="font-size:11.8px;color:var(--muted);line-height:1.5;">支持 <code>.txt</code> / <code>.md</code> / 可读文本流 <code>.pdf</code></div>' +
               '</label>' +
               '<div style="display:flex;flex-direction:column;gap:8px;">' +
-                '<textarea id="rawResumePasteBox" class="textarea-box" rows="5" placeholder="将整份简历全文粘贴于此（用空行或「项目一/二」分隔项目），系统自动提取抬头信息、拆分为独立项目卡并执行体检..."></textarea>' +
+                '<textarea id="rawResumePasteBox" class="textarea-box" rows="5" placeholder="将整份简历全文粘贴于此（用空行或「项目一/二」分隔项目，支持自动识别论文与竞赛栏），系统自动拆分为独立项目卡并执行体检..."></textarea>' +
                 '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
                   '<span id="uploadParseHint" style="font-size:12px;color:var(--muted);">拆分后自动存入「我的简历」本地草稿。</span>' +
                   '<button type="button" class="btn btn-primary btn-sm" onclick="parseAndImportPastedResume()">自动拆分并进入精修 →</button>' +
@@ -4107,6 +4430,46 @@
               '<label class="field-lbl"><span>邮箱</span><input class="input-box" type="text" value="' + escapeHtml(p.email) + '" oninput="updateCandidateProfileField(\'email\', this.value)" /></label>' +
               '<label class="field-lbl"><span>专业技能概览</span><input class="input-box" type="text" value="' + escapeHtml(p.skillsLine) + '" oninput="updateCandidateProfileField(\'skillsLine\', this.value)" /></label>' +
             '</div>' +
+          '</div>' +
+
+          '<div class="flat-card-sec" style="background:var(--paper);">' +
+            '<div class="sec-hd">' +
+              '<div>' +
+                '<div style="font-size:13.8px;font-weight:750;color:var(--ink);">可选附加模块（填了自动在 A4 纸渲染，留空自动隐藏不占版面）</div>' +
+                '<div style="font-size:12px;color:var(--muted);margin-top:2px;">适合有顶会论文、专利、ACM / Kaggle / KDD Cup 竞赛奖项或高星开源项目的算法岗同学</div>' +
+              '</div>' +
+              '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                '<button type="button" class="btn ' + (pubOpen ? 'btn-subtle' : 'btn-outline') + ' btn-sm" onclick="toggleOptionalResumeModule(\'publications\')">' +
+                  (hasPub ? '✓ ' : '+ ') + '论文与专利' + (pubOpen ? ' ▲' : '') +
+                '</button>' +
+                '<button type="button" class="btn ' + (honOpen ? 'btn-subtle' : 'btn-outline') + ' btn-sm" onclick="toggleOptionalResumeModule(\'honors\')">' +
+                  (hasHon ? '✓ ' : '+ ') + '竞赛获奖与开源' + (honOpen ? ' ▲' : '') +
+                '</button>' +
+                (!hasPub && !hasHon
+                  ? '<button type="button" class="btn btn-outline btn-sm" onclick="fillSampleAcademicAndAwards()">填入论文/竞赛示例</button>'
+                  : '') +
+              '</div>' +
+            '</div>' +
+
+            (pubOpen
+              ? '<div style="margin-top:12px;display:flex;flex-direction:column;gap:5px;">' +
+                  '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12.2px;font-weight:700;color:var(--ink2);">' +
+                    '<span>论文与专利（每行一条，实时渲染至右侧 A4 纸「项目经历」下方）</span>' +
+                    (hasPub ? '<button type="button" style="border:none;background:none;color:var(--danger);cursor:pointer;font-size:12px;" onclick="clearOptionalResumeModule(\'publications\')">清空并隐藏</button>' : '') +
+                  '</div>' +
+                  '<textarea class="textarea-box" style="background:var(--panel);" rows="2" placeholder="例如：[1] 一作, &quot;Paper Title...&quot;, KDD 2026 (CCF-A) / 已公开国家发明专利 1 项" oninput="updateCandidateProfileField(\'publicationsText\', this.value)">' + escapeHtml(p.publicationsText || "") + '</textarea>' +
+                '</div>'
+              : '') +
+
+            (honOpen
+              ? '<div style="margin-top:12px;display:flex;flex-direction:column;gap:5px;">' +
+                  '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12.2px;font-weight:700;color:var(--ink2);">' +
+                    '<span>竞赛获奖与开源（每行一条，留空则自动从 A4 纸隐藏）</span>' +
+                    (hasHon ? '<button type="button" style="border:none;background:none;color:var(--danger);cursor:pointer;font-size:12px;" onclick="clearOptionalResumeModule(\'honors\')">清空并隐藏</button>' : '') +
+                  '</div>' +
+                  '<textarea class="textarea-box" style="background:var(--panel);" rows="2" placeholder="例如：KDD Cup 2026 全球 Top 2%（银牌） · ACM-ICPC 区域赛银奖 · 国家奖学金" oninput="updateCandidateProfileField(\'honorsText\', this.value)">' + escapeHtml(p.honorsText || "") + '</textarea>' +
+                '</div>'
+              : '') +
           '</div>' +
         '</div>'
       );
@@ -5226,7 +5589,9 @@
         "姓名：陈明远 | 手机：137-2100-6688 | 邮箱：chenmy@zju.edu.cn\n" +
         "教育背景：浙江大学 · 计算机科学与技术硕士（2024.09 - 2027.06）\n" +
         "求职意向：大模型与推荐算法工程师\n" +
-        "专业技能：熟悉 Python、C++、PyTorch；掌握 DIN/RankMixer 精排模型、vLLM 推理与前缀缓存优化。\n\n" +
+        "专业技能：熟悉 Python、C++、PyTorch；掌握 DIN/RankMixer 精排模型、vLLM 推理与前缀缓存优化。\n" +
+        "论文与专利：[1] 一作, \"Efficient Token Mixing for Sequential Recommendation\", KDD 2026 Workshop\n" +
+        "竞赛获奖：KDD Cup 2026 全球 Top 3%（银牌） · 国家奖学金\n\n" +
         "项目一：短视频精排模型特征交叉升级（某互联网平台实习 · 2026.02 - 2026.06）\n" +
         "- 将原有 DCN-v2 精排网络替换为 RankMixer，因引入无参数 Token Mixing 使离线 AUC 提升 0.32%，彻底解决了显卡利用率低的问题。\n" +
         "- 引入用户近期 1000 条行为序列检索特征，线上点击率明显提升。\n\n" +
@@ -5235,13 +5600,15 @@
         "- 在 MLA 架构显存评估中按每层每 Token 512 维潜向量配置并发预算，提升单卡吞吐。";
       var box = document.getElementById("rawResumePasteBox");
       if (box) box.value = sample;
-      showToast("已填入待拆分的原始简历文本，点击“自动拆分并进入精修”体验");
+      showToast("已填入含论文/竞赛与 2 段项目的原始简历文本，点“自动拆分并进入精修”体验");
     }
 
     function splitRawResumeIntoCandidate(rawText) {
       var lines = String(rawText || "").replace(/\r\n/g, "\n").split("\n");
       var customCand = cloneDeep(state.candidates.custom || FALLBACK_WORKBENCH_DATA.candidates.custom);
       var prof = customCand.profile;
+      prof.publicationsText = "";
+      prof.honorsText = "";
 
       var emailM = /([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/.exec(rawText);
       if (emailM) prof.email = emailM[1];
@@ -5252,6 +5619,9 @@
 
       var bodyBlocks = [];
       var curLines = [];
+      var extraCaptureMode = ""; // "" | "pub" | "honor"
+      var pubCaptured = [];
+      var honorCaptured = [];
 
       lines.forEach(function(rawLn) {
         var ln = rawLn.trim();
@@ -5260,11 +5630,13 @@
             bodyBlocks.push(curLines.slice());
             curLines = [];
           }
+          extraCaptureMode = "";
           return;
         }
         if (/^(姓名|个人信息|联系方式)\s*[:：]/.test(ln) && ln.length < 90) return;
         if (/^(教育背景|学校|毕业院校)\s*[:：]/.test(ln)) {
           prof.school = ln.replace(/^(教育背景|学校|毕业院校)\s*[:：]\s*/, "").trim();
+          extraCaptureMode = "";
           return;
         }
         if (/大学|学院/.test(ln) && /(硕士|本科|博士|202\d)/.test(ln) && ln.length < 68 && bodyBlocks.length === 0 && curLines.length === 0) {
@@ -5273,23 +5645,56 @@
         }
         if (/^(求职意向|目标岗位|应聘岗位)\s*[:：]/.test(ln)) {
           prof.targetTitle = ln.replace(/^(求职意向|目标岗位|应聘岗位)\s*[:：]\s*/, "").trim();
+          extraCaptureMode = "";
           return;
         }
         if (/^(专业技能|技能特长|技术栈)\s*[:：]/.test(ln)) {
           prof.skillsLine = ln.replace(/^(专业技能|技能特长|技术栈)\s*[:：]\s*/, "").trim();
+          extraCaptureMode = "";
           return;
         }
-        if (/^(项目与实习经历|项目经历|实习经历|工作经历)$/.test(ln)) return;
+        if (/^(论文与专利|论文发表|科研论文|发表论文|专利情况)\s*[:：]?/.test(ln)) {
+          if (curLines.length > 0) { bodyBlocks.push(curLines.slice()); curLines = []; }
+          var restPub = ln.replace(/^(论文与专利|论文发表|科研论文|发表论文|专利情况)\s*[:：]?\s*/, "").trim();
+          if (restPub) pubCaptured.push(restPub);
+          extraCaptureMode = "pub";
+          return;
+        }
+        if (/^(竞赛获奖|荣誉奖项|获奖经历|竞赛与开源|开源贡献|奖项荣誉)\s*[:：]?/.test(ln)) {
+          if (curLines.length > 0) { bodyBlocks.push(curLines.slice()); curLines = []; }
+          var restHon = ln.replace(/^(竞赛获奖|荣誉奖项|获奖经历|竞赛与开源|开源贡献|奖项荣誉)\s*[:：]?\s*/, "").trim();
+          if (restHon) honorCaptured.push(restHon);
+          extraCaptureMode = "honor";
+          return;
+        }
+        if (/^(项目与实习经历|项目经历|实习经历|工作经历)$/.test(ln)) {
+          extraCaptureMode = "";
+          return;
+        }
 
         var isNewProjHeader = /^(项目\s*[一二三四五六1-6]|经历\s*[一二三四五六1-6]|【[^】]{2,30}】|\d+[\.\、]\s*[^\d]{3,36}(?:项目|实习|优化|系统|建模|升级))/.test(ln);
-        if (isNewProjHeader && curLines.length > 0) {
-          bodyBlocks.push(curLines.slice());
+        if (isNewProjHeader) {
+          extraCaptureMode = "";
+          if (curLines.length > 0) bodyBlocks.push(curLines.slice());
           curLines = [ln];
-        } else {
-          curLines.push(ln);
+          return;
         }
+
+        if (extraCaptureMode === "pub") {
+          pubCaptured.push(ln.replace(/^[-•*·]\s*/, ""));
+          return;
+        }
+        if (extraCaptureMode === "honor") {
+          honorCaptured.push(ln.replace(/^[-•*·]\s*/, ""));
+          return;
+        }
+
+        curLines.push(ln);
       });
       if (curLines.length > 0) bodyBlocks.push(curLines);
+
+      if (pubCaptured.length > 0) prof.publicationsText = pubCaptured.join("\n");
+      if (honorCaptured.length > 0) prof.honorsText = honorCaptured.join("\n");
 
       if (bodyBlocks.length === 0 && rawText.trim()) {
         bodyBlocks.push([rawText.trim()]);
@@ -6255,6 +6660,15 @@
       copyTextToClipboard(lines.join("\n"), "已复制整份面试考前总结速查卡");
     }
 
+    function parseMultilineBullets(rawStr) {
+      if (!rawStr || typeof rawStr !== "string") return [];
+      return rawStr
+        .replace(/\r\n/g, "\n")
+        .split("\n")
+        .map(function(s) { return s.replace(/^[-•*·]\s*/, "").trim(); })
+        .filter(Boolean);
+    }
+
     function copyFullCleanResumeText() {
       var cand = getCurrentCandidate();
       var p = cand.profile;
@@ -6269,8 +6683,210 @@
         (pr.revisedBullets || []).forEach(function(b) { out.push("- " + b); });
         out.push("");
       });
+      var pubLines = parseMultilineBullets(p.publicationsText);
+      if (pubLines.length > 0) {
+        out.push("论文与专利：");
+        pubLines.forEach(function(l) { out.push("- " + l); });
+        out.push("");
+      }
+      var honorLines = parseMultilineBullets(p.honorsText);
+      if (honorLines.length > 0) {
+        out.push("竞赛获奖与开源：");
+        honorLines.forEach(function(l) { out.push("- " + l); });
+        out.push("");
+      }
       out.push("专业技能：" + p.skillsLine);
       copyTextToClipboard(out.join("\n"), "已复制一页纸简历纯文本");
+    }
+
+    /* A4 三挡智能一页排版密度切换（紧凑 / 标准 / 舒展） */
+    function setA4Density(density) {
+      if (["compact", "standard", "airy"].indexOf(density) === -1) density = "standard";
+      var cand = getCurrentCandidate();
+      cand.a4Density = density;
+      markCandidateDirty(cand.id);
+      scheduleSaveDraft(true);
+      if (state.activeView === "resume") {
+        renderResumeView();
+      } else {
+        refreshA4PreviewOnly();
+      }
+      syncMobileModalDensityUi();
+      var names = { compact: "紧凑一页（约 47 行容量）", standard: "标准排版（约 40 行容量）", airy: "舒展排版（约 34 行容量）" };
+      showToast("已切换 A4 纸密度：" + names[density]);
+    }
+
+    function syncMobileModalDensityUi() {
+      var cand = getCurrentCandidate();
+      var cur = (cand && cand.a4Density) || "standard";
+      ["compact", "standard", "airy"].forEach(function(d) {
+        var btn = document.getElementById("mobDensityBtn_" + d);
+        if (btn) btn.classList.toggle("active", cur === d);
+      });
+    }
+
+    /* 可选附加模块（论文与专利 / 竞赛获奖与开源）折叠与示例填入 */
+    function toggleOptionalResumeModule(kind) {
+      var cand = getCurrentCandidate();
+      var key = cand.id + "_" + kind;
+      var hasContent = kind === "publications"
+        ? Boolean(cand.profile.publicationsText && cand.profile.publicationsText.trim())
+        : Boolean(cand.profile.honorsText && cand.profile.honorsText.trim());
+      var currentlyOpen = state.openOptionalModuleMap[key] !== undefined ? state.openOptionalModuleMap[key] : hasContent;
+      state.openOptionalModuleMap[key] = !currentlyOpen;
+      renderResumeView();
+    }
+
+    function clearOptionalResumeModule(kind) {
+      var cand = getCurrentCandidate();
+      if (kind === "publications") cand.profile.publicationsText = "";
+      else cand.profile.honorsText = "";
+      state.openOptionalModuleMap[cand.id + "_" + kind] = false;
+      markCandidateDirty(cand.id);
+      scheduleSaveDraft(true);
+      renderResumeView();
+      showToast("已清空并在右侧一页纸自动隐藏该栏位");
+    }
+
+    function fillSampleAcademicAndAwards() {
+      var cand = getCurrentCandidate();
+      var isLlm = /(llm|agent|推理|大模型)/.test((cand.id + " " + cand.profile.targetTitle).toLowerCase());
+      if (isLlm) {
+        cand.profile.publicationsText = "[1] 一作, \"Prefix-Aware KV Cache Offloading for Multi-Turn Agent Serving\", ACL 2026 Findings（在投 / 开源代码 600+ Stars）";
+        cand.profile.honorsText = "2025 全国大学生计算机系统能力大赛编译/推理赛道 一等奖 · 国家奖学金";
+      } else {
+        cand.profile.publicationsText = "[1] 一作, \"Hardware-Efficient Feature Mixing for Long-Sequence Recommendation\", KDD 2026 Workshop";
+        cand.profile.honorsText = "KDD Cup 2026 全球 Top 2%（银牌） · 字节跳动青训营优秀营员 · 国家奖学金";
+      }
+      state.openOptionalModuleMap[cand.id + "_publications"] = true;
+      state.openOptionalModuleMap[cand.id + "_honors"] = true;
+      markCandidateDirty(cand.id);
+      scheduleSaveDraft(true);
+      renderAll();
+      showToast("已填入论文与竞赛示例，右侧一页纸已实时渲染对应栏位（清空即自动隐藏）");
+    }
+
+    /* 本地多方向简历版本快照（如：搜广推投递版 / 大模型·Agent投递版） */
+    function toggleVersionDropdown(ev) {
+      if (ev) ev.stopPropagation();
+      closeDemoDropdown();
+      state.versionDropdownOpen = !state.versionDropdownOpen;
+      var menu = document.getElementById("wbVersionDropdownMenu");
+      if (menu) menu.classList.toggle("open", state.versionDropdownOpen);
+    }
+
+    function closeVersionDropdown() {
+      if (!state.versionDropdownOpen) return;
+      state.versionDropdownOpen = false;
+      var menu = document.getElementById("wbVersionDropdownMenu");
+      if (menu) menu.classList.remove("open");
+    }
+
+    function prefillSnapshotNameInput(presetName) {
+      var inp = document.getElementById("newSnapshotNameInp");
+      if (inp) {
+        inp.value = presetName;
+        inp.focus();
+      }
+    }
+
+    function formatShortNowTime() {
+      var d = new Date();
+      var mo = String(d.getMonth() + 1).padStart(2, "0");
+      var da = String(d.getDate()).padStart(2, "0");
+      var hh = String(d.getHours()).padStart(2, "0");
+      var mm = String(d.getMinutes()).padStart(2, "0");
+      return mo + "-" + da + " " + hh + ":" + mm;
+    }
+
+    function saveNewResumeSnapshot(optionalDirectName) {
+      var cand = getCurrentCandidate();
+      var inp = document.getElementById("newSnapshotNameInp");
+      var rawName = optionalDirectName || (inp ? inp.value.trim() : "");
+      if (!rawName) {
+        rawName = cand.customJobBanner
+          ? (cand.customJobBanner.company + "定制版")
+          : ((cand.profile.targetTitle || "简历").split(/[（(·\s]/)[0].slice(0, 12) + "投递版");
+      }
+      var jdMatch = computeJdMatchForCandidate(cand);
+      var snapId = "snap_" + Date.now().toString(36) + "_" + Math.floor(Math.random() * 900 + 100);
+      var snapCopy = cloneDeep(cand);
+      snapCopy.activeSnapshotId = snapId;
+
+      var snapEntry = {
+        id: snapId,
+        name: rawName,
+        savedAt: formatShortNowTime(),
+        baseCandidateId: state.currentCandidateId,
+        jdPct: jdMatch.pct,
+        candData: snapCopy
+      };
+
+      state.resumeSnapshots.unshift(snapEntry);
+      cand.activeSnapshotId = snapId;
+      state.versionDropdownOpen = false;
+      markCandidateDirty(cand.id);
+      scheduleSaveDraft(true);
+      renderAll();
+      showToast("已保存简历版本快照：「" + rawName + "」");
+    }
+
+    function overwriteActiveResumeSnapshot() {
+      var cand = getCurrentCandidate();
+      if (!cand.activeSnapshotId) return;
+      var target = null;
+      for (var i = 0; i < state.resumeSnapshots.length; i++) {
+        if (state.resumeSnapshots[i].id === cand.activeSnapshotId) {
+          target = state.resumeSnapshots[i];
+          break;
+        }
+      }
+      if (!target) return;
+      var jdMatch = computeJdMatchForCandidate(cand);
+      target.candData = cloneDeep(cand);
+      target.savedAt = formatShortNowTime();
+      target.jdPct = jdMatch.pct;
+      state.versionDropdownOpen = false;
+      scheduleSaveDraft(true);
+      renderAll();
+      showToast("已更新版本快照：「" + target.name + "」");
+    }
+
+    function loadResumeSnapshot(snapId) {
+      var target = null;
+      for (var i = 0; i < state.resumeSnapshots.length; i++) {
+        if (state.resumeSnapshots[i].id === snapId) {
+          target = state.resumeSnapshots[i];
+          break;
+        }
+      }
+      if (!target || !target.candData) return;
+      var targetCid = (target.baseCandidateId && state.candidates[target.baseCandidateId])
+        ? target.baseCandidateId
+        : state.currentCandidateId;
+      var restored = normalizeCandidate(target.candData, targetCid);
+      restored.activeSnapshotId = target.id;
+      state.candidates[targetCid] = restored;
+      state.currentCandidateId = targetCid;
+      state.versionDropdownOpen = false;
+      markCandidateDirty(targetCid);
+      syncUrlParams();
+      scheduleSaveDraft(true);
+      renderAll();
+      showToast("已切换至简历版本：「" + target.name + "」");
+    }
+
+    function deleteResumeSnapshot(snapId, ev) {
+      if (ev) ev.stopPropagation();
+      state.resumeSnapshots = state.resumeSnapshots.filter(function(s) { return s.id !== snapId; });
+      Object.keys(state.candidates).forEach(function(cid) {
+        if (state.candidates[cid] && state.candidates[cid].activeSnapshotId === snapId) {
+          state.candidates[cid].activeSnapshotId = "";
+        }
+      });
+      scheduleSaveDraft(true);
+      renderResumeView();
+      showToast("已删除该版本快照");
     }
 
     function exportCleanA4Pdf() {
@@ -6685,18 +7301,24 @@
       }
 
       renderAll();
+      syncMobileModalDensityUi();
 
-      // 点击空白处收起右上角「示例数据 ▾」下拉菜单，Esc 关闭弹窗
+      // 点击空白处收起右上角「示例数据 ▾」与「版本快照 ▾」下拉菜单，Esc 关闭弹窗
       document.addEventListener("click", function(e) {
         var wrap = document.getElementById("demoMenuContainer");
         if (state.demoDropdownOpen && wrap && !wrap.contains(e.target)) {
           closeDemoDropdown();
+        }
+        var verWrap = document.getElementById("versionMenuContainer");
+        if (state.versionDropdownOpen && verWrap && !verWrap.contains(e.target)) {
+          closeVersionDropdown();
         }
       });
 
       document.addEventListener("keydown", function(e) {
         if (e.key === "Escape") {
           closeDemoDropdown();
+          closeVersionDropdown();
           if (state.mobileA4ModalOpen) closeMobileA4Modal();
           closeApiModal();
         }
