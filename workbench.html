@@ -926,6 +926,64 @@
       }
     }
 
+    /* 四步渐进式填写向导条（0 内层边框，深墨激活态与纸面层次呼应） */
+    .wiz-step-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    @media (max-width: 680px) {
+      .wiz-step-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .wiz-step-btn {
+      border: none;
+      border-radius: 9px;
+      padding: 9px 11px;
+      background: var(--panel-soft);
+      color: var(--ink2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 12.6px;
+      font-weight: 750;
+      text-align: left;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+
+    .wiz-step-btn:hover {
+      opacity: 0.92;
+    }
+
+    .wiz-step-btn.done:not(.active) {
+      background: var(--ok-bg);
+      color: var(--ok);
+    }
+
+    .wiz-step-btn.active {
+      background: #1a1c22;
+      color: #f5e3be;
+    }
+
+    html[data-color-mode="dark"] .wiz-step-btn.active {
+      background: #2c313d;
+      color: #f5e3be;
+    }
+
+    .wiz-step-sub {
+      font-size: 11px;
+      font-weight: 650;
+      opacity: 0.86;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
     /* ---------------- 6. 项目精修单层卡片（类代码 Diff 专注体验，0 套娃边框） ---------------- */
     .proj-card {
       background: var(--panel);
@@ -2578,7 +2636,34 @@
       return "today";
     }
 
-    var DEMO_SCHEMA_VER = 4;
+    var DEMO_SCHEMA_VER = 5;
+
+    function createEmptyStep2Slot() {
+      return {
+        projId: "step2_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
+        title: "",
+        orgAndTime: "",
+        bgPain: "",
+        coreMethod: "",
+        resultBound: "",
+        summary: ""
+      };
+    }
+
+    function normalizeStep2Slot(raw) {
+      var r = raw || {};
+      var base = createEmptyStep2Slot();
+      var legacySum = typeof r.summary === "string" ? r.summary : "";
+      return {
+        projId: typeof r.projId === "string" && r.projId ? r.projId : base.projId,
+        title: typeof r.title === "string" ? r.title : "",
+        orgAndTime: typeof r.orgAndTime === "string" ? r.orgAndTime : "",
+        bgPain: typeof r.bgPain === "string" ? r.bgPain : "",
+        coreMethod: typeof r.coreMethod === "string" ? r.coreMethod : legacySum,
+        resultBound: typeof r.resultBound === "string" ? r.resultBound : "",
+        summary: legacySum
+      };
+    }
 
     function normalizeCandidate(rawCand, fallbackId) {
       var c = cloneDeep(rawCand || {});
@@ -2747,16 +2832,19 @@
       practiceRecords: {},
       jobs: [],
 
-      // 一体化简历创建（上传 / 30 秒生成）与智能精修状态
-      resumeCreateMode: "upload",     // "upload" (上传/粘贴已有简历) | "generate" (30秒直接生成初稿)
-      openStarterDrawer: false,       // 已有简历时，顶部“重新上传/生成”面板展开开关
-      openProfileDrawer: false,       // 已有简历时，顶部“个人信息与教育背景”紧凑摘要展开开关
+      // 四步渐进式创建向导（① 基本信息与教育 → ② 项目与实习经历 → ③ 技能与论文获奖 → ④ AI 与课件精修）与一键清空状态
+      wizardStep: 1,                  // 1 | 2 | 3 | 4
+      showQuickUploadDrawer: false,   // 已有现成简历文件时按需展开的导入抽屉（默认收起，不打扰分步填写）
+      undoClearBackup: null,          // { prevCandidateId, prevCandClone, prevCustomClone, prevUserHasDraft, prevWizardStep, prevGenDraft, label, ts }
+      resumeCreateMode: "generate",   // "generate" (分步创建) | "upload" (上传/粘贴已有简历)
+      openStarterDrawer: false,
+      openProfileDrawer: false,
       genDraft: {
         track: "sra",                 // "sra" | "llm" | "agent"
-        expLevel: "multi",            // "multi" (2~3段经历梗概) | "single" (仅1段课堂实验) | "zero" (零项目基础)
+        expLevel: "multi",            // "multi" (2~3段经历) | "single" (仅1段课堂实验) | "zero" (零项目基础)
         items: [
-          { title: "", orgAndTime: "", summary: "" },
-          { title: "", orgAndTime: "", summary: "" }
+          createEmptyStep2Slot(),
+          createEmptyStep2Slot()
         ]
       },
       jdJobFilterTrack: "all",        // "all" | "sra" | "llm" | "agent" | "urgent"
@@ -2898,11 +2986,14 @@
             editedMap[cid] = state.candidates[cid];
           }
         });
+        var customProf = (state.candidates.custom && state.candidates.custom.profile) || {};
         var hasUserDraft = Boolean(
           state.userHasCustomDraft ||
           (state.candidates.custom && (
             (state.candidates.custom.projects && state.candidates.custom.projects.length > 0) ||
-            (state.candidates.custom.profile && state.candidates.custom.profile.name && state.candidates.custom.profile.name.trim())
+            (customProf.name && customProf.name.trim()) ||
+            (customProf.school && customProf.school.trim()) ||
+            (customProf.skillsLine && customProf.skillsLine.trim())
           ))
         );
         var payload = {
@@ -2911,6 +3002,8 @@
           userHasCustomDraft: hasUserDraft,
           activeView: state.activeView,
           resumeSubTab: state.resumeSubTab === "checkup" ? "checkup" : "projects",
+          wizardStep: state.wizardStep,
+          genDraft: state.genDraft,
           interviewSubTab: state.interviewSubTab,
           currentCandidateId: state.currentCandidateId,
           editedCandidates: editedMap,
@@ -2977,6 +3070,17 @@
               }
             }
 
+            if (saved.genDraft && typeof saved.genDraft === "object") {
+              var rawItems = Array.isArray(saved.genDraft.items) && saved.genDraft.items.length > 0
+                ? saved.genDraft.items.map(normalizeStep2Slot)
+                : [createEmptyStep2Slot(), createEmptyStep2Slot()];
+              state.genDraft = {
+                track: ["sra", "llm", "agent"].indexOf(saved.genDraft.track) !== -1 ? saved.genDraft.track : "sra",
+                expLevel: ["multi", "single", "zero"].indexOf(saved.genDraft.expLevel) !== -1 ? saved.genDraft.expLevel : "multi",
+                items: rawItems
+              };
+            }
+
             if (saved.interviewSubTab && ["topics", "questions", "summary"].indexOf(saved.interviewSubTab) !== -1) {
               state.interviewSubTab = saved.interviewSubTab;
             }
@@ -3014,6 +3118,15 @@
                 if (!seenIds[bj.id]) savedJobs.push(bj);
               });
               state.jobs = savedJobs;
+            }
+
+            var activeCandAfterRestore = getCurrentCandidate();
+            if (activeCandAfterRestore && activeCandAfterRestore.id !== "custom") {
+              state.wizardStep = (sameDemoSchema && [1, 2, 3, 4].indexOf(saved.wizardStep) !== -1) ? saved.wizardStep : 4;
+            } else if (activeCandAfterRestore && activeCandAfterRestore.projects && activeCandAfterRestore.projects.length > 0) {
+              state.wizardStep = ([1, 2, 3, 4].indexOf(saved.wizardStep) !== -1) ? saved.wizardStep : 4;
+            } else {
+              state.wizardStep = ([1, 2, 3].indexOf(saved.wizardStep) !== -1 && state.userHasCustomDraft) ? saved.wizardStep : 1;
             }
           }
         }
@@ -3975,8 +4088,11 @@
             '</button>' +
             '<div id="wbDemoDropdownMenu" class="wb-demo-menu' + (state.demoDropdownOpen ? ' open' : '') + '">' +
               '<button type="button" class="wb-menu-item' + (isCustom ? ' active' : '') + '" onclick="selectCustomResumeFromMenu()">' +
-                '<span>✏️ 我的简历（上传或 30 秒生成）</span>' +
+                '<span>✏️ 我的简历（分步填写 / 导入精修）</span>' +
                 (isCustom ? '<span>✓</span>' : '') +
+              '</button>' +
+              '<button type="button" class="wb-menu-item" style="color:var(--danger);" onclick="startOverFromZero();closeDemoDropdown();">' +
+                '<span>🗑️ 一键清空，从 0 开始新简历</span>' +
               '</button>' +
               '<div class="wb-menu-sep"></div>' +
               '<div class="wb-menu-label">饱满一页标杆简历（4 套）</div>' +
@@ -3986,10 +4102,12 @@
                   '<div class="wb-menu-label">半页单薄简历诊断演示（2 类）</div>' +
                   thinDemoItemsHtml
                 : '') +
-              '<div class="wb-menu-sep"></div>' +
-              '<button type="button" class="wb-menu-item" onclick="resetCurrentCandidate();closeDemoDropdown();">' +
-                '<span>↺ 重置当前档案默认内容</span>' +
-              '</button>' +
+              (!isCustom
+                ? '<div class="wb-menu-sep"></div>' +
+                  '<button type="button" class="wb-menu-item" onclick="resetCurrentCandidate();closeDemoDropdown();">' +
+                    '<span>↺ 恢复当前示例默认内容</span>' +
+                  '</button>'
+                : '') +
             '</div>' +
           '</div>' +
 
@@ -4013,7 +4131,7 @@
       var mobMount = document.getElementById("wbMobileNavMount");
       var sum = computeWorkbenchSummary();
 
-      var resumeBadgeText = sum.totalProjects > 0 ? (sum.lockedCount + "/" + sum.totalProjects) : "起步";
+      var resumeBadgeText = sum.totalProjects > 0 ? (sum.lockedCount + "/" + sum.totalProjects) : ("第" + (state.wizardStep || 1) + "/4步");
       var resumeBadgeCls = (sum.totalProjects > 0 && sum.lockedCount === sum.totalProjects) ? "wb-ink-badge ok" : "wb-ink-badge";
       var interviewBadgeCls = (sum.totalProjects > 0 && sum.unmasteredTopics.length === 0) ? "wb-ink-badge ok" : "wb-ink-badge";
       var urgentCnt = sum.urgentTodoJobs.length;
@@ -4039,18 +4157,23 @@
           );
         }).join("");
 
-        var profileSubLink = sum.totalProjects > 0
-          ? '<button type="button" class="wb-ink-subitem" style="padding-left:18px;" onclick="focusProfileOrSkillsSection(\'profile\')">' +
-              '<span class="sub-txt">抬头与技能信息</span>' +
-            '</button>'
-          : '';
+        var stepQuickLinks =
+          '<button type="button" class="wb-ink-subitem' + (state.resumeSubTab !== "checkup" && state.wizardStep === 1 ? " active" : "") + '" style="padding-left:18px;" onclick="goToWizardStep(1)">' +
+            '<span class="sub-txt">① 基本信息与教育</span>' +
+          '</button>' +
+          '<button type="button" class="wb-ink-subitem' + (state.resumeSubTab !== "checkup" && state.wizardStep === 2 ? " active" : "") + '" style="padding-left:18px;" onclick="goToWizardStep(2)">' +
+            '<span class="sub-txt">② 项目经历填写</span>' +
+          '</button>' +
+          '<button type="button" class="wb-ink-subitem' + (state.resumeSubTab !== "checkup" && state.wizardStep === 3 ? " active" : "") + '" style="padding-left:18px;" onclick="goToWizardStep(3)">' +
+            '<span class="sub-txt">③ 技能与论文获奖</span>' +
+          '</button>';
 
         resumeSubNavHtml =
           '<div class="wb-ink-sublist">' +
             '<button type="button" class="wb-ink-subitem' + (state.resumeSubTab !== "checkup" ? " active" : "") + '" onclick="switchResumeSubTab(\'projects\')">' +
-              '<span class="sub-txt">1. 创建与智能精修</span><span>' + (sum.totalProjects > 0 ? sum.totalProjects : "起步") + '</span>' +
+              '<span class="sub-txt">1. 创建与智能精修</span><span>' + (sum.totalProjects > 0 ? (sum.totalProjects + "段") : "分步") + '</span>' +
             '</button>' +
-            profileSubLink +
+            stepQuickLinks +
             projLinks +
             '<button type="button" class="wb-ink-subitem' + (state.resumeSubTab === "checkup" ? " active" : "") + '" onclick="switchResumeSubTab(\'checkup\')">' +
               '<span class="sub-txt">2. 选岗与 JD 对标</span><span>' + (sum.totalProjects > 0 ? (sum.jdMatch.pct + '%') : '待选') + '</span>' +
@@ -4084,8 +4207,8 @@
           '</button>' +
 
           '<div class="wb-sidebar-foot">' +
-            '<div>① 上传或生成并精修一页纸</div>' +
-            '<div>② 选岗做 JD 对标与面试深挖</div>' +
+            '<div>① 分步填写或导入一页纸</div>' +
+            '<div>② AI 精修、JD 对标与考点</div>' +
             '<div>③ 导出专属版本跟踪投递</div>' +
           '</div>';
       }
@@ -4142,12 +4265,12 @@
         todoRows.push(
           '<div class="flush-row">' +
             '<div style="flex:1;min-width:200px;">' +
-              '<div style="font-weight:750;font-size:13.8px;color:var(--ink);">第一步：上传已有简历，或 30 秒从零生成一页纸初稿</div>' +
-              '<div style="font-size:12.6px;color:var(--muted);">上传后自动拆解项目并叠加 AI + Prism 课件智能精修；还没写过简历可按方向一键生成初稿。</div>' +
+              '<div style="font-weight:750;font-size:13.8px;color:var(--ink);">第一步：按 3 小步从 0 创建简历，或直接导入现成简历</div>' +
+              '<div style="font-size:12.6px;color:var(--muted);">按「基本信息 → 项目经历 → 技能获奖」一步步填写实时成纸；已有简历也可一键上传拆解并开启 AI 精修。</div>' +
             '</div>' +
             '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-              '<button type="button" class="btn btn-primary btn-sm" onclick="openStarterInMode(\'upload\')">📄 上传 / 粘贴简历 →</button>' +
-              '<button type="button" class="btn btn-subtle btn-sm" onclick="openStarterInMode(\'generate\')">✨ 30 秒生成初稿 →</button>' +
+              '<button type="button" class="btn btn-primary btn-sm" onclick="openStarterInMode(\'generate\')">✍️ 分步从 0 填写 →</button>' +
+              '<button type="button" class="btn btn-outline btn-sm" onclick="openStarterInMode(\'upload\')">📄 上传现成简历 →</button>' +
             '</div>' +
           '</div>'
         );
@@ -4255,7 +4378,7 @@
             '<p>对标方向：' + escapeHtml(sum.jdMatch.jdTitle) + '（当前简历匹配度 ' + sum.jdMatch.pct + '%）</p>' +
           '</div>' +
           '<div class="view-hd-actions">' +
-            '<button type="button" class="btn btn-outline btn-sm" onclick="selectCustomResumeFromMenu()">上传我的简历</button>' +
+            '<button type="button" class="btn btn-outline btn-sm" style="color:var(--danger);" onclick="startOverFromZero()">🗑️ 清空从 0 开始</button>' +
             '<button type="button" class="btn btn-primary btn-sm" onclick="switchView(\'resume\')">进入 ① 简历精修 →</button>' +
           '</div>' +
         '</div>' +
@@ -4422,7 +4545,7 @@
           return '<li' + (liCls.length ? (' class="' + liCls.join(" ") + '"') : '') + '>' + formatBulletWithBoldPrefix(b, isHlMode) + '</li>';
         }).join("");
 
-        var clickAttr = isPrintClean ? '' : (' onclick="focusProjectFromPaper(\'' + escapeHtml(pr.id) + '\')" title="点击定位至左侧对应项目编辑卡"');
+        var clickAttr = isPrintClean ? '' : (' onclick="focusProjectFromPaper(\'' + escapeHtml(pr.id) + '\')" title="点击定位至左侧对应项目编辑区"');
         return (
           '<div class="a4-p-proj-block' + (!isPrintClean ? ' a4-clickable-sec' : '') + (projSpot ? ' a4-live-spot' : '') + '"' + clickAttr + '>' +
             '<div class="a4-p-row">' +
@@ -4434,10 +4557,13 @@
         );
       }).join("");
 
+      var step3ClickAttr = isPrintClean ? '' : ' onclick="goToWizardStep(3)" title="点击跳转至第 ③ 步编辑技能与论文获奖"';
+      var step1ClickAttr = isPrintClean ? '' : ' onclick="goToWizardStep(1)" title="点击跳转至第 ① 步编辑基本信息与教育背景"';
+
       var pubLines = parseMultilineBullets(p.publicationsText);
       var pubSpot = !isPrintClean && isLiveFocusActive("profile", "publicationsText");
       var publicationsSecHtml = pubLines.length > 0
-        ? '<div class="a4-p-sec' + (pubSpot ? ' a4-live-spot' : '') + '">' +
+        ? '<div class="a4-p-sec' + (!isPrintClean ? ' a4-clickable-sec' : '') + (pubSpot ? ' a4-live-spot' : '') + '"' + step3ClickAttr + '>' +
             '<div class="a4-p-sec-title">论文与专利</div>' +
             '<ul class="a4-p-bullets">' +
               pubLines.map(function(line) { return '<li>' + formatBulletWithBoldPrefix(line, isHlMode) + '</li>'; }).join("") +
@@ -4448,7 +4574,7 @@
       var honorLines = parseMultilineBullets(p.honorsText);
       var honSpot = !isPrintClean && isLiveFocusActive("profile", "honorsText");
       var honorsSecHtml = honorLines.length > 0
-        ? '<div class="a4-p-sec' + (honSpot ? ' a4-live-spot' : '') + '">' +
+        ? '<div class="a4-p-sec' + (!isPrintClean ? ' a4-clickable-sec' : '') + (honSpot ? ' a4-live-spot' : '') + '"' + step3ClickAttr + '>' +
             '<div class="a4-p-sec-title">竞赛获奖与开源</div>' +
             '<ul class="a4-p-bullets">' +
               honorLines.map(function(line) { return '<li>' + formatBulletWithBoldPrefix(line, isHlMode) + '</li>'; }).join("") +
@@ -4460,18 +4586,18 @@
       var skillSpot = !isPrintClean && isLiveFocusActive("profile", "skillsLine");
       var skillsListHtml = skillBullets.length > 0
         ? skillBullets.map(function(sb) { return '<li>' + formatBulletWithBoldPrefix(sb, isHlMode) + '</li>'; }).join("")
-        : '<li>' + escapeHtml("请补充编程语言、深度学习框架与方向核心技术栈") + '</li>';
+        : '<li>' + escapeHtml("待在第 ③ 步点选或补充编程语言、深度学习框架与方向核心技术栈") + '</li>';
 
       var headSpot = !isPrintClean && isLiveFocusActive("profile", "head");
       var hasAnyProjects = (cand.projects && cand.projects.length > 0);
-      var showUnderfillOnPaper = !isPrintClean && mode !== "clean" && hasAnyProjects;
+      var showUnderfillOnPaper = !isPrintClean && mode !== "clean" && hasAnyProjects && (state.wizardStep === 4 || cand.id !== "custom");
 
       var emptyPaperBodyHtml = !isPrintClean
-        ? '<div style="margin:18px 0;padding:24px 20px;border:1.5px dashed #d6c8ad;border-radius:8px;background:#fcfaf5;color:#4a4335;line-height:1.7;">' +
-            '<div style="font-size:14.2px;font-weight:800;color:#221f1a;margin-bottom:6px;">📄 你的 A4 一页纸实时画布已就绪</div>' +
+        ? '<div style="margin:18px 0;padding:22px 20px;border:1.5px dashed #d6c8ad;border-radius:8px;background:#fcfaf5;color:#4a4335;line-height:1.7;" onclick="goToWizardStep(2)">' +
+            '<div style="font-size:14.2px;font-weight:800;color:#221f1a;margin-bottom:6px;">📄 A4 一页纸实时画布 · 随左侧分步填写实时生长</div>' +
             '<div style="font-size:12.6px;">' +
-              '• <strong>已有现成简历</strong>：在左侧拖拽上传或粘贴全文，系统将自动拆分为项目卡片并排入此页；<br/>' +
-              '• <strong>还没有写过简历</strong>：在左侧切换至「✨ 零基础 30 秒直接生成初稿」，选定方向并填写姓名与经历梗概，即可一键生成规范一页纸骨架。' +
+              '• <strong>分步从 0 填写</strong>：按左侧 <code>① 基本信息 → ② 项目经历 → ③ 技能获奖</code> 一步步填写，右侧白纸将从上到下实时排版成型；<br/>' +
+              '• <strong>已有现成简历</strong>：点左侧上方「📄 上传/粘贴现成简历」，即可一键拆解项目并直达第 ④ 步 AI 与课件精修。' +
             '</div>' +
           '</div>'
         : '<div style="color:#6e727c;font-size:12.5px;padding:8px 0;">（暂无项目经历）</div>';
@@ -4482,7 +4608,7 @@
             ? '<div class="a4-orig-watermark">原稿直排对照 · 占一页纸 ' + a4Usage.pct + '%</div>'
             : '') +
           '<div class="a4-resume-content-flow">' +
-            '<div class="a4-p-head' + (headSpot ? ' a4-live-spot' : '') + '">' +
+            '<div class="a4-p-head' + (!isPrintClean ? ' a4-clickable-sec' : '') + (headSpot ? ' a4-live-spot' : '') + '"' + step1ClickAttr + '>' +
               '<div>' +
                 '<div class="a4-p-name">' + escapeHtml(p.name || "你的姓名") + '</div>' +
                 '<div class="a4-p-target">求职意向：' + escapeHtml(p.targetTitle || "算法工程师") + '</div>' +
@@ -4490,14 +4616,14 @@
               '<div class="a4-p-contact">' +
                 ((p.phone || p.email)
                   ? (escapeHtml(p.phone || "") + (p.phone && p.email ? "  |  " : "") + escapeHtml(p.email || ""))
-                  : '<span style="color:#8b909c;">手机号  |  邮箱（左侧填写实时同步）</span>') +
+                  : '<span style="color:#8b909c;">手机号  |  邮箱（第 ① 步填写实时同步）</span>') +
               '</div>' +
             '</div>' +
 
-            '<div class="a4-p-sec">' +
+            '<div class="a4-p-sec' + (!isPrintClean ? ' a4-clickable-sec' : '') + '"' + step1ClickAttr + '>' +
               '<div class="a4-p-sec-title">教育背景</div>' +
               '<div class="a4-p-row">' +
-                '<span>' + escapeHtml(schoolLeft || "学校名称 · 专业与学位（左侧填写实时同步）") + '</span>' +
+                '<span>' + escapeHtml(schoolLeft || "学校名称 · 专业与学位（第 ① 步填写实时同步）") + '</span>' +
                 '<span class="a4-p-time">' + escapeHtml(schoolRight) + '</span>' +
               '</div>' +
               eduDetailHtml +
@@ -4511,7 +4637,7 @@
             publicationsSecHtml +
             honorsSecHtml +
 
-            '<div class="a4-p-sec' + (skillSpot ? ' a4-live-spot' : '') + '">' +
+            '<div class="a4-p-sec' + (!isPrintClean ? ' a4-clickable-sec' : '') + (skillSpot ? ' a4-live-spot' : '') + '"' + step3ClickAttr + '>' +
               '<div class="a4-p-sec-title">专业技能</div>' +
               '<ul class="a4-p-bullets">' +
                 skillsListHtml +
@@ -4953,27 +5079,35 @@
           '</div>' +
         '</div>';
 
-      var primaryStepCtaHtml = !hasProjects
-        ? '<button type="button" class="btn btn-subtle btn-sm" onclick="selectCandidateFromMenu(\'rec_rankmixer\')">✨ 先看标杆示例 →</button>'
-        : (activeTab === "projects"
-            ? '<button type="button" class="btn btn-primary btn-sm" onclick="switchResumeSubTab(\'checkup\')">下一步：2. 选岗与 JD 对标 →</button>'
-            : '<button type="button" class="btn btn-primary btn-sm" onclick="switchView(\'interview\')">下一步：② 考点与面试 →</button>');
+      var curStep = [1, 2, 3, 4].indexOf(state.wizardStep) !== -1 ? state.wizardStep : (hasProjects ? 4 : 1);
+      state.wizardStep = curStep;
+
+      var primaryStepCtaHtml = "";
+      if (activeTab === "checkup") {
+        primaryStepCtaHtml = '<button type="button" class="btn btn-primary btn-sm" onclick="switchView(\'interview\')">下一步：② 考点与面试 →</button>';
+      } else if (curStep < 3) {
+        primaryStepCtaHtml = '<button type="button" class="btn btn-primary btn-sm" onclick="goToWizardStep(' + (curStep + 1) + ')">下一步（' + (curStep + 1) + '/4） →</button>';
+      } else if (curStep === 3) {
+        primaryStepCtaHtml = '<button type="button" class="btn btn-primary btn-sm" onclick="finishWizardToSmartRefine()">进入 ④ AI 精修 →</button>';
+      } else if (hasProjects) {
+        primaryStepCtaHtml = '<button type="button" class="btn btn-primary btn-sm" onclick="switchResumeSubTab(\'checkup\')">下一步：2. 选岗与 JD 对标 →</button>';
+      } else {
+        primaryStepCtaHtml = '<button type="button" class="btn btn-subtle btn-sm" onclick="selectCandidateFromMenu(\'rec_rankmixer\')">✨ 看标杆示例 →</button>';
+      }
 
       el.innerHTML =
         '<div class="view-hd">' +
           '<div class="seg-tabs" role="tablist" aria-label="简历构建与对标步骤">' +
             '<button type="button" class="seg-btn' + (activeTab === "projects" ? " active" : "") + '" onclick="switchResumeSubTab(\'projects\', true)">' +
-              '1. 简历创建与智能精修' + (hasProjects ? (' (' + cand.projects.length + ' 段)') : '') +
+              '1. 简历创建与智能精修' + (hasProjects ? (' (' + cand.projects.length + ' 段)') : (' (第' + curStep + '/4步)')) +
             '</button>' +
             '<button type="button" class="seg-btn' + (activeTab === "checkup" ? " active" : "") + '" onclick="switchResumeSubTab(\'checkup\')">' +
               '2. 选岗与 JD 对标' + (hasProjects ? (' (' + sum.jdMatch.pct + '%)') : '') +
             '</button>' +
           '</div>' +
           '<div class="view-hd-actions">' +
+            '<button type="button" id="btnStartOverZero" class="btn btn-outline btn-sm" style="color:var(--danger);" title="清空全部内容，回到第①步从 0 开始" onclick="startOverFromZero()">🗑️ 清空从 0 开始</button>' +
             ((hasProjects || (state.resumeSnapshots && state.resumeSnapshots.length > 0)) ? buildVersionSnapshotDropdownHtml(cand) : '') +
-            (activeTab === "projects" && hasProjects
-              ? '<button type="button" class="btn btn-outline btn-sm" onclick="toggleStarterDrawer()">' + (state.openStarterDrawer ? '收起导入/生成 ▲' : '📄 重新上传 / 生成') + '</button>'
-              : '') +
             '<button type="button" class="btn btn-outline btn-sm mobile-inline-preview-btn" onclick="toggleMobileInlinePreview()">' + (state.mobileInlinePreviewOpen ? "📌 收起同屏白纸" : "📌 同屏实时看纸") + '</button>' +
             '<button type="button" class="btn btn-outline btn-sm desktop-preview-toggle-btn" onclick="toggleRightPreviewPane()">' + (state.previewCollapsed ? "展开一页纸" : "收起白纸") + '</button>' +
             primaryStepCtaHtml +
@@ -5021,148 +5155,119 @@
       refreshA4PreviewOnly();
     }
 
-    /* 一体化起步面板：支持「上传/粘贴已有简历」或「零基础 30 秒直接生成初稿」 */
-    function renderResumeStarterPanelHtml(cand, isCollapsibleDrawer) {
-      var p = cand.profile || {};
-      var mode = state.resumeCreateMode === "generate" ? "generate" : "upload";
-      var gd = state.genDraft || { track: "sra", expLevel: "multi", items: [] };
-      var genTrack = gd.track || "sra";
-      var expLevel = gd.expLevel || "multi";
+    /* 一键清空后的顶部防误触撤销条（单层 .health-strip，0 弹窗打断） */
+    function renderUndoClearStripHtml() {
+      var bk = state.undoClearBackup;
+      if (!bk) return "";
+      return (
+        '<div id="undoClearStrip" class="health-strip" style="background:var(--gold-bg);border-color:var(--gold-line);">' +
+          '<div style="font-size:12.8px;color:var(--ink);">' +
+            '🗑️ <strong>已清空全部内容，回到第 ① 步从 0 开始</strong>' +
+            (bk.label ? (' <span style="color:var(--muted);">（清空前：' + escapeHtml(bk.label) + '）</span>') : '') +
+          '</div>' +
+          '<div style="display:flex;gap:6px;align-items:center;">' +
+            '<button type="button" class="btn btn-subtle btn-sm" onclick="undoStartOverFromZero()">↺ 撤销清空，恢复刚才的内容</button>' +
+            '<button type="button" class="btn btn-outline btn-sm" style="padding:4px 8px;" title="关闭提示" onclick="dismissUndoClearBanner()">✕</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }
 
-      var modeHeaderHtml =
+    /* 顶部四步渐进式向导条（嵌入单层 .flat-card 内，0 套娃边框） */
+    function renderWizardStepperHeaderSecHtml(cand) {
+      var p = cand.profile || {};
+      var curStep = state.wizardStep || 1;
+      var step1Done = Boolean((p.name && p.name.trim()) && (p.school && p.school.trim()));
+      var step2Done = cand.projects.length > 0;
+      var step3Done = Boolean(p.skillsLine && p.skillsLine.trim());
+      var isCompletelyBlank = !step1Done && !step2Done && !step3Done;
+
+      return (
         '<div class="flat-card-sec" style="background:var(--paper);">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">' +
-            '<div style="display:flex;gap:7px;flex-wrap:wrap;" role="group" aria-label="选择简历创建方式">' +
-              '<button type="button" class="filter-pill' + (mode === "upload" ? " active" : "") + '" onclick="setResumeCreateMode(\'upload\')">📄 我有现成简历（上传 / 粘贴拆解）</button>' +
-              '<button type="button" class="filter-pill' + (mode === "generate" ? " active" : "") + '" onclick="setResumeCreateMode(\'generate\')">✨ 还没有简历（30 秒按方向直接生成初稿）</button>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">' +
+            '<div style="font-size:13px;color:var(--ink2);">' +
+              '<strong style="color:var(--ink);">分步构建与精修</strong>' +
+              ' <span style="color:var(--muted);font-size:12.2px;">· 每步只填一块内容，右侧 A4 一页纸实时同步生长（点击步骤可自由切换）</span>' +
             '</div>' +
-            '<div style="display:flex;gap:6px;align-items:center;">' +
-              (mode === "upload"
-                ? '<button type="button" class="btn btn-outline btn-sm" onclick="fillSampleRawResumeForSplit()">填入待拆分简历示例</button>'
-                : (expLevel !== "zero" ? '<button type="button" class="btn btn-outline btn-sm" onclick="fillGeneratorSampleBriefs()">填入一句话草稿示例</button>' : '')) +
-              (isCollapsibleDrawer
-                ? '<button type="button" class="btn btn-outline btn-sm" onclick="toggleStarterDrawer()">收起 ▲</button>'
+            '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
+              '<button type="button" class="btn ' + (state.showQuickUploadDrawer ? 'btn-subtle' : 'btn-outline') + ' btn-sm" onclick="toggleQuickUploadDrawer()">' +
+                (state.showQuickUploadDrawer ? '收起导入面板 ▲' : '📄 已有现成简历？上传/粘贴导入 ▾') +
+              '</button>' +
+              (isCompletelyBlank
+                ? '<button type="button" class="btn btn-subtle btn-sm" onclick="selectCandidateFromMenu(\'rec_rankmixer\')">✨ 载入「林知夏」标杆示例</button>'
                 : '') +
             '</div>' +
           '</div>' +
-        '</div>';
+          '<div class="wiz-step-row" role="tablist" aria-label="简历分步创建与精修向导">' +
+            '<button type="button" class="wiz-step-btn' + (curStep === 1 ? ' active' : (step1Done ? ' done' : '')) + '" onclick="goToWizardStep(1)">' +
+              '<span>① 基本信息与教育</span>' +
+              '<span id="wizStep1SubText" class="wiz-step-sub">' + (step1Done ? '✓ 已填' : '第 1 步') + '</span>' +
+            '</button>' +
+            '<button type="button" class="wiz-step-btn' + (curStep === 2 ? ' active' : (step2Done ? ' done' : '')) + '" onclick="goToWizardStep(2)">' +
+              '<span>② 项目与实习经历</span>' +
+              '<span id="wizStep2SubText" class="wiz-step-sub">' + (step2Done ? ('✓ ' + cand.projects.length + ' 段') : '第 2 步') + '</span>' +
+            '</button>' +
+            '<button type="button" class="wiz-step-btn' + (curStep === 3 ? ' active' : (step3Done ? ' done' : '')) + '" onclick="goToWizardStep(3)">' +
+              '<span>③ 技能与论文获奖</span>' +
+              '<span id="wizStep3SubText" class="wiz-step-sub">' + (step3Done ? '✓ 已填' : '第 3 步') + '</span>' +
+            '</button>' +
+            '<button type="button" class="wiz-step-btn' + (curStep === 4 ? ' active' : '') + '" onclick="goToWizardStep(4)">' +
+              '<span>④ AI 与课件精修</span>' +
+              '<span class="wiz-step-sub">' + (step2Done ? '智能诊断' : '第 4 步') + '</span>' +
+            '</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }
 
-      if (mode === "upload") {
-        var quickProfilePreviewSection = !isCollapsibleDrawer
-          ? '<div class="flat-card-sec">' +
-              '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
-                '<div style="font-size:13.4px;font-weight:750;color:var(--ink);">抬头个人信息（上传简历会自动识别提取；也可先手动填写，右侧 A4 纸实时同步）</div>' +
-                '<button type="button" class="proj-jump-link" style="font-size:12px;" onclick="setResumeCreateMode(\'generate\')">没现成文件？切到 30 秒直接生成 →</button>' +
+    /* 按需展开的「上传 / 粘贴现成简历」抽屉区（默认收起，避免一上来把大文本框砸给用户） */
+    function renderQuickUploadDrawerSecHtml() {
+      return (
+        '<div class="flat-card-sec" style="background:var(--panel-soft);">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+            '<div style="font-size:13px;font-weight:750;color:var(--ink);">📄 快速导入现成简历（自动识别抬头、项目、论文获奖并直达第 ④ 步 AI 精修）</div>' +
+            '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
+              '<button type="button" class="btn btn-outline btn-sm" onclick="fillSampleRawResumeForSplit()">填入待拆分示例</button>' +
+              '<button type="button" class="btn btn-outline btn-sm" style="color:var(--danger);" onclick="clearRawResumePasteBox()">🗑️ 清空文本</button>' +
+              '<button type="button" class="btn btn-outline btn-sm" onclick="toggleQuickUploadDrawer()">收起 ▲</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="upload-split">' +
+            '<label class="upload-dropzone" id="resumeDropzone" ondragover="handleResumeDragOver(event)" ondragleave="handleResumeDragLeave(event)" ondrop="handleResumeDrop(event)">' +
+              '<input type="file" id="resumeFileInput" accept=".txt,.md,.pdf" style="display:none;" onchange="handleResumeFileSelect(event)" />' +
+              '<div style="font-size:22px;">📄</div>' +
+              '<div style="font-size:13.2px;font-weight:750;color:var(--ink);">选择或拖拽本地简历文件</div>' +
+              '<div style="font-size:11.8px;color:var(--muted);line-height:1.5;">支持 <code>.txt</code> / <code>.md</code> / 可读文本流 <code>.pdf</code></div>' +
+            '</label>' +
+            '<div style="display:flex;flex-direction:column;gap:8px;">' +
+              '<textarea id="rawResumePasteBox" class="textarea-box" style="background:var(--panel);" rows="4" placeholder="或在此粘贴已有简历全文（空行或「项目一/二」分段），系统自动拆解为结构化卡片..."></textarea>' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                '<span id="uploadParseHint" style="font-size:12px;color:var(--muted);">仅保存在当前浏览器本地，发送大模型前自动脱敏手机与邮箱。</span>' +
+                '<button type="button" class="btn btn-primary btn-sm" onclick="parseAndImportPastedResume()">自动拆解并直达 ④ AI 精修 →</button>' +
               '</div>' +
-              '<div class="profile-edit-grid">' +
-                '<label class="field-lbl"><span>姓名</span><input class="input-box" type="text" value="' + escapeHtml(p.name) + '" placeholder="例如：王一凡" oninput="updateCandidateProfileField(\'name\', this.value)" /></label>' +
-                '<label class="field-lbl"><span>求职意向岗位</span><input class="input-box" type="text" value="' + escapeHtml(p.targetTitle) + '" placeholder="例如：推荐算法工程师" oninput="updateCandidateProfileField(\'targetTitle\', this.value)" /></label>' +
-                '<label class="field-lbl"><span>学校 · 专业与届别</span><input class="input-box" type="text" value="' + escapeHtml(p.school) + '" placeholder="例如：浙江大学 · 计算机技术硕士（2027届）" oninput="updateCandidateProfileField(\'school\', this.value)" /></label>' +
-                '<label class="field-lbl"><span>手机号</span><input class="input-box" type="text" value="' + escapeHtml(p.phone) + '" placeholder="138-xxxx-xxxx" oninput="updateCandidateProfileField(\'phone\', this.value)" /></label>' +
-              '</div>' +
-            '</div>'
-          : '';
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    }
 
-        return (
-          '<div class="flat-card" id="starterPanelCard">' +
-            modeHeaderHtml +
-            '<div class="flat-card-sec">' +
-              '<div class="upload-split">' +
-                '<label class="upload-dropzone" id="resumeDropzone" ondragover="handleResumeDragOver(event)" ondragleave="handleResumeDragLeave(event)" ondrop="handleResumeDrop(event)">' +
-                  '<input type="file" id="resumeFileInput" accept=".txt,.md,.pdf" style="display:none;" onchange="handleResumeFileSelect(event)" />' +
-                  '<div style="font-size:22px;">📄</div>' +
-                  '<div style="font-size:13.3px;font-weight:750;color:var(--ink);">选择或拖拽本地简历文件</div>' +
-                  '<div style="font-size:11.8px;color:var(--muted);line-height:1.5;">支持 <code>.txt</code> / <code>.md</code> / 可读文本流 <code>.pdf</code><br/>（自动提取姓名学校、项目、论文与获奖）</div>' +
-                '</label>' +
-                '<div style="display:flex;flex-direction:column;gap:8px;">' +
-                  '<textarea id="rawResumePasteBox" class="textarea-box" rows="5" placeholder="或者直接把整份简历文本粘贴到这里（用空行或「项目一/二」分隔项目），系统将自动拆解为项目卡片并启动 AI 与课件知识诊断..."></textarea>' +
-                  '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
-                    '<span id="uploadParseHint" style="font-size:12px;color:var(--muted);">仅保存在当前浏览器本地，发送大模型前自动脱敏手机与邮箱。</span>' +
-                    '<button type="button" class="btn btn-primary btn-sm" onclick="parseAndImportPastedResume()">自动拆解并开启智能精修 →</button>' +
-                  '</div>' +
-                '</div>' +
-              '</div>' +
-            '</div>' +
-            quickProfilePreviewSection +
-          '</div>'
-        );
-      }
-
-      // Mode B: 零基础 30 秒直接生成一页纸初稿
-      var slotCount = expLevel === "zero" ? 0 : (expLevel === "single" ? 1 : Math.max(2, (gd.items || []).length));
-      while ((gd.items || []).length < slotCount) {
-        gd.items.push({ title: "", orgAndTime: "", summary: "" });
-      }
-      var visibleItems = (gd.items || []).slice(0, slotCount);
-      var trackPlaceholderMap = {
-        sra: {
-          title: "例如：短视频推荐精排模型特征与序列优化",
-          org: "某互联网公司实习 / 实验室课题｜2026.03 - 2026.07",
-          sum: "一句话说说做了什么：例如“在精排模型里引入用户近期行为长序列并升级了特征交叉结构，离线 GAUC 提升了 0.2%，控制了在线耗时”"
-        },
-        llm: {
-          title: "例如：基于 vLLM 的长上下文大模型推理显存与延迟优化",
-          org: "AI 基础设施组实习 / 高性能计算实验室｜2026.03 - 2026.07",
-          sum: "一句话说说做了什么：例如“基于 vLLM 部署 72B/MLA 模型，开启 Prefix Cache 与分块预填充优化长短请求混跑延迟，提升了单机并发吞吐”"
-        },
-        agent: {
-          title: "例如：代码修复智能体 Agent Harness 上下文缓存与沙箱评测",
-          org: "AI Lab 实习 / 智能体开源项目｜2026.03 - 2026.07",
-          sum: "一句话说说做了什么：例如“搭建多轮工具调用代码智能体，优化前缀缓存命中率并接入 Docker/MCP 沙箱隔离，在评测集验证了通过率”"
-        }
-      };
-      var ph = trackPlaceholderMap[genTrack] || trackPlaceholderMap.sra;
-
-      var projectBriefRowsHtml = "";
-      if (expLevel === "zero") {
-        projectBriefRowsHtml =
-          '<div style="padding:14px 16px;background:var(--gold-bg);border-radius:10px;display:flex;flex-direction:column;gap:8px;">' +
-            '<div style="font-size:13.4px;font-weight:800;color:var(--ink);">💡 零项目基础切忌硬编虚假实习——先看目标一页纸标准，再靠实战补齐</div>' +
-            '<div style="font-size:12.6px;color:var(--ink2);line-height:1.65;">' +
-              '点击下方按钮，系统会先结合你的姓名与学校生成一份含<strong>【2v1 陪跑实战课题样板】</strong>的目标方向一页纸参考稿，让你直观看到拿到大厂面试需要怎样的实验深度；同时你可以直接了解<strong>跃维 2v1 双导师陪跑</strong>，由一线算法导师带你亲手跑通 1~2 段硬核项目。' +
-            '</div>' +
-            '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px;">' +
-              '<button type="button" class="btn btn-primary btn-sm" onclick="generateDraftResumeFromScratch()">✨ 生成我的目标方向参考初稿 →</button>' +
-              '<button type="button" class="btn btn-outline btn-sm" onclick="openMentoring2v1Modal()">🚀 了解跃维 2v1 陪跑如何带做项目</button>' +
-            '</div>' +
-          '</div>';
-      } else {
-        projectBriefRowsHtml =
-          visibleItems.map(function(it, idx) {
-            return (
-              '<div style="' + (idx > 0 ? 'border-top:1px dashed var(--line);padding-top:12px;margin-top:4px;' : '') + 'display:flex;flex-direction:column;gap:7px;">' +
-                '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
-                  '<span style="font-size:12.6px;font-weight:800;color:var(--ink);">经历 ' + (idx + 1) + ' 简述 <span style="font-weight:500;color:var(--muted);">（填关键词或大白话即可，留空也会为你生成该方向可编辑模板）</span></span>' +
-                  ((expLevel === "multi" && visibleItems.length > 2)
-                    ? '<button type="button" style="border:none;background:none;color:var(--muted);font-size:12px;cursor:pointer;" onclick="removeGeneratorProjectSlot(' + idx + ')">移除此段</button>'
-                    : '') +
-                '</div>' +
-                '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;">' +
-                  '<input class="input-box" type="text" value="' + escapeHtml(it.title) + '" placeholder="' + escapeHtml(ph.title) + '" oninput="updateGeneratorItemField(' + idx + ', \'title\', this.value)" />' +
-                  '<input class="input-box" type="text" value="' + escapeHtml(it.orgAndTime) + '" placeholder="' + escapeHtml(ph.org) + '" oninput="updateGeneratorItemField(' + idx + ', \'orgAndTime\', this.value)" />' +
-                '</div>' +
-                '<textarea class="textarea-box" rows="2" placeholder="' + escapeHtml(ph.sum) + '" oninput="updateGeneratorItemField(' + idx + ', \'summary\', this.value)">' + escapeHtml(it.summary) + '</textarea>' +
-              '</div>'
-            );
-          }).join("") +
-          '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-top:6px;">' +
-            '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
-              ((expLevel === "multi" && visibleItems.length < 3)
-                ? '<button type="button" class="btn btn-outline btn-sm" onclick="addGeneratorProjectSlot()">+ 再加第 3 段经历（更容易撑满一页纸）</button>'
-                : '') +
-              (expLevel === "single"
-                ? '<span style="font-size:12px;color:var(--gold-deep);">提示：仅 1 段经历生成后将自动开启「情况② 2v1 陪跑扩充建议」与整页对比预览。</span>'
-                : '') +
-            '</div>' +
-            '<button type="button" class="btn btn-primary btn-sm" onclick="generateDraftResumeFromScratch()">✨ 一键生成一页纸初稿，进入智能精修 →</button>' +
-          '</div>';
-      }
+    /* 第 ① 步：只聚焦方向选择、个人信息与教育背景 */
+    function renderWizardStep1BodySecsHtml(cand) {
+      var p = cand.profile || {};
+      var genTrack = (state.genDraft && state.genDraft.track) || detectDefaultMentoringTrack(cand) || "sra";
 
       return (
-        '<div class="flat-card" id="starterPanelCard">' +
-          modeHeaderHtml +
-          '<div class="flat-card-sec">' +
-            '<div style="font-size:13.2px;font-weight:800;color:var(--ink);margin-bottom:8px;">① 选择你的目标求职方向（自动匹配算法技术栈与一页纸结构）</div>' +
+        '<div class="flat-card-sec">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">' +
+            '<div style="font-size:13.6px;font-weight:800;color:var(--ink);">第 ① 步：选定目标方向，填写个人抬头与教育背景</div>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+              '<button type="button" class="btn btn-outline btn-sm" onclick="fillStep1SampleProfile()">填入示例信息</button>' +
+              '<button type="button" class="btn btn-outline btn-sm" style="color:var(--danger);" onclick="clearWizardStepFields(1)">🗑️ 清空本步</button>' +
+            '</div>' +
+          '</div>' +
+
+          '<div style="margin-bottom:12px;">' +
+            '<div style="font-size:12.2px;font-weight:700;color:var(--ink2);margin-bottom:6px;">主攻求职方向（将自动联动意向岗位名称、技术栈提示与对标 JD）</div>' +
             '<div style="display:flex;gap:7px;flex-wrap:wrap;">' +
               '<button type="button" class="filter-pill' + (genTrack === "sra" ? " active" : "") + '" onclick="setGeneratorTrack(\'sra\')">搜广推算法（精排 / 召回 / 多目标）</button>' +
               '<button type="button" class="filter-pill' + (genTrack === "llm" ? " active" : "") + '" onclick="setGeneratorTrack(\'llm\')">大模型推理加速（MLA / vLLM / 算子）</button>' +
@@ -5170,149 +5275,271 @@
             '</div>' +
           '</div>' +
 
-          '<div class="flat-card-sec">' +
-            '<div style="font-size:13.2px;font-weight:800;color:var(--ink);margin-bottom:8px;">② 填写基本抬头信息（输入即实时同步至右侧 A4 白纸）</div>' +
-            '<div class="profile-edit-grid">' +
-              '<label class="field-lbl"><span>姓名</span><input class="input-box" type="text" value="' + escapeHtml(p.name) + '" placeholder="例如：王一凡" oninput="updateCandidateProfileField(\'name\', this.value)" /></label>' +
-              '<label class="field-lbl"><span>求职意向岗位</span><input class="input-box" type="text" value="' + escapeHtml(p.targetTitle) + '" placeholder="例如：推荐算法工程师" oninput="updateCandidateProfileField(\'targetTitle\', this.value)" /></label>' +
-              '<label class="field-lbl"><span>学校 · 专业与起止时间</span><input class="input-box" type="text" value="' + escapeHtml(p.school) + '" placeholder="例如：华中科技大学 · 计算机技术硕士（2024.09 - 2027.06）" oninput="updateCandidateProfileField(\'school\', this.value)" /></label>' +
-              '<label class="field-lbl"><span>成绩排名 / 研究方向（选填）</span><input class="input-box" type="text" value="' + escapeHtml(p.eduDetail || "") + '" placeholder="例如：GPA 3.82/4.0（前10%）｜研究方向：序列推荐与多目标建模" oninput="updateCandidateProfileField(\'eduDetail\', this.value)" /></label>' +
-              '<label class="field-lbl"><span>手机号</span><input class="input-box" type="text" value="' + escapeHtml(p.phone) + '" placeholder="138-xxxx-xxxx" oninput="updateCandidateProfileField(\'phone\', this.value)" /></label>' +
-              '<label class="field-lbl"><span>邮箱</span><input class="input-box" type="text" value="' + escapeHtml(p.email) + '" placeholder="yourname@edu.cn" oninput="updateCandidateProfileField(\'email\', this.value)" /></label>' +
-            '</div>' +
+          '<div class="profile-edit-grid">' +
+            '<label class="field-lbl"><span>姓名</span><input id="wizInpName" class="input-box" type="text" value="' + escapeHtml(p.name) + '" placeholder="例如：王一凡" oninput="updateCandidateProfileField(\'name\', this.value)" /></label>' +
+            '<label class="field-lbl"><span>求职意向岗位</span><input id="wizInpTarget" class="input-box" type="text" value="' + escapeHtml(p.targetTitle) + '" placeholder="例如：推荐算法工程师" oninput="updateCandidateProfileField(\'targetTitle\', this.value)" /></label>' +
+            '<label class="field-lbl"><span>手机号</span><input id="wizInpPhone" class="input-box" type="text" value="' + escapeHtml(p.phone) + '" placeholder="138-xxxx-xxxx" oninput="updateCandidateProfileField(\'phone\', this.value)" /></label>' +
+            '<label class="field-lbl"><span>邮箱</span><input id="wizInpEmail" class="input-box" type="text" value="' + escapeHtml(p.email) + '" placeholder="yourname@edu.cn" oninput="updateCandidateProfileField(\'email\', this.value)" /></label>' +
+            '<label class="field-lbl" style="grid-column:span 2;"><span>学校 · 专业学位与起止时间</span><input id="wizInpSchool" class="input-box" type="text" value="' + escapeHtml(p.school) + '" placeholder="例如：华中科技大学 · 计算机技术 硕士（2024.09 - 2027.06）" oninput="updateCandidateProfileField(\'school\', this.value)" /></label>' +
           '</div>' +
+          '<div style="margin-top:10px;">' +
+            '<label class="field-lbl"><span>成绩排名 / 研究方向与主修核心课（选填，建议 1 行增强学术含金量）</span>' +
+              '<input id="wizInpEduDetail" class="input-box" type="text" value="' + escapeHtml(p.eduDetail || "") + '" placeholder="例如：GPA 3.84/4.0（专业前 9%）｜研究方向：大规模序列推荐与多目标联合建模" oninput="updateCandidateProfileField(\'eduDetail\', this.value)" />' +
+            '</label>' +
+          '</div>' +
+        '</div>' +
 
-          '<div class="flat-card-sec">' +
-            '<div style="font-size:13.2px;font-weight:800;color:var(--ink);margin-bottom:8px;">③ 你目前手头的项目 / 实验储备情况</div>' +
-            '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px;">' +
-              '<button type="button" class="filter-pill' + (expLevel === "multi" ? " active" : "") + '" onclick="setGeneratorExpLevel(\'multi\')">已有 2~3 段实习 / 科研 / 竞赛（一句话扩写初稿）</button>' +
-              '<button type="button" class="filter-pill' + (expLevel === "single" ? " active" : "") + '" onclick="setGeneratorExpLevel(\'single\')">目前仅 1 段课程作业 / 浅层实验</button>' +
-              '<button type="button" class="filter-pill' + (expLevel === "zero" ? " active" : "") + '" onclick="setGeneratorExpLevel(\'zero\')">零项目基础（先看目标样板 + 了解 2v1 陪跑）</button>' +
-            '</div>' +
-            projectBriefRowsHtml +
-          '</div>' +
+        '<div class="flat-card-sec" style="background:var(--paper);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">' +
+          '<span style="font-size:12.3px;color:var(--muted);">第 1 / 4 步 · 输入即实时渲染至右侧 A4 白纸顶部</span>' +
+          '<button type="button" class="btn btn-primary btn-sm" onclick="goToWizardStep(2)">下一步：② 填写项目与实习经历 →</button>' +
         '</div>'
       );
     }
 
-    /* 一体化区块 1：简历顶部个人信息与教育背景（已有简历时默认收成 1 行清爽摘要，点开原地编辑，不再切去独立 Tab） */
-    function renderUnifiedProfileHeaderCardHtml(cand) {
-      var p = cand.profile || {};
-      var missingBasic = !(p.name && p.name.trim()) || !(p.school && p.school.trim());
-      var isExpanded = Boolean(state.openProfileDrawer || missingBasic);
+    /* 第 ② 步：把每段项目拆成「标题时间 + 背景痛点 + 核心做法 + 结果边界」4 个清晰小块，边填右侧白纸边实时生长 */
+    function renderWizardStep2BodySecsHtml(cand) {
+      var gd = state.genDraft || { track: "sra", expLevel: "multi", items: [] };
+      var genTrack = gd.track || detectDefaultMentoringTrack(cand) || "sra";
+      var expLevel = gd.expLevel || "multi";
 
-      if (!isExpanded) {
-        var summaryParts = [];
-        if (p.school) summaryParts.push(p.school);
-        if (p.phone || p.email) summaryParts.push([p.phone, p.email].filter(Boolean).join(" · "));
-        return (
-          '<div id="profileEditorCard" class="flat-card">' +
-            '<div class="flat-card-sec" style="padding:11px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">' +
-              '<div style="min-width:0;flex:1;font-size:13.2px;color:var(--ink2);line-height:1.5;">' +
-                '<strong style="color:var(--ink);font-size:14px;">👤 ' + escapeHtml(p.name || "未填姓名") + '</strong>' +
-                ' <span class="wb-badge" style="margin:0 4px;">' + escapeHtml(p.targetTitle || "算法工程师") + '</span> ' +
-                '<span style="color:var(--muted);font-size:12.4px;">' + escapeHtml(summaryParts.join(" ｜ ")) + '</span>' +
-              '</div>' +
-              '<button type="button" class="btn btn-outline btn-sm" onclick="toggleProfileDrawer()">编辑抬头与教育背景 ▾</button>' +
-            '</div>' +
-          '</div>'
-        );
+      var slotCount = expLevel === "zero" ? 0 : (expLevel === "single" ? 1 : Math.max(1, (gd.items || []).length));
+      while ((gd.items || []).length < slotCount) {
+        gd.items.push(createEmptyStep2Slot());
       }
+      var visibleItems = (gd.items || []).slice(0, slotCount);
+      var cnNums = ["一", "二", "三", "四"];
 
-      return (
-        '<div id="profileEditorCard" class="flat-card">' +
-          '<div class="flat-card-sec">' +
-            '<div class="sec-hd" style="margin-bottom:10px;">' +
-              '<div class="sec-title"><span>👤 简历抬头 · 个人信息与教育背景</span><span style="font-size:12px;font-weight:500;color:var(--muted);">（输入即实时聚光同步右侧 A4 白纸顶部）</span></div>' +
-              (!missingBasic ? '<button type="button" class="btn btn-outline btn-sm" onclick="toggleProfileDrawer()">完成收起 ▲</button>' : '') +
+      var phMap = {
+        sra: {
+          title: "例如：短视频信息流精排特征交叉与长序列优化",
+          org: "某互联网平台实习 / 实验室课题｜2026.03 - 2026.07",
+          bg: "例如：高并发精排链路中，原 DCN-v2 交叉层访存碎片化且短序列难以刻画用户长周期兴趣",
+          method: "例如：将交叉层升级为无参数 Token Mixing 的 RankMixer，并基于 TWIN 检索引入近 5000 条行为长序列",
+          res: "例如：离线用户分组 GAUC +0.22%，配合近线缓存将在线 P95 耗时控制在 18ms 内（暂不确定可留空）"
+        },
+        llm: {
+          title: "例如：长上下文大模型 MLA 低秩键值压缩与矩阵吸收推理优化",
+          org: "AI 基础架构团队实习 / 高性能计算实验室｜2026.03 - 2026.07",
+          bg: "例如：32K 长上下文并发推理下 KV 缓存显存吃紧，Decode 阶段频繁搬运键值导致尾延迟飙升",
+          method: "例如：部署 MLA 架构（每层每 Token 缓存 512 潜向量 + 64 共享 RoPE 共 576 维），Decode 将上投影吸收进查询与输出权重",
+          res: "例如：较 GQA-8 节省 71.9% KV 显存，32K 并发吞吐提升 2.5 倍，单步 P95 压至 28ms"
+        },
+        agent: {
+          title: "例如：代码修复智能体 Agent Harness 前缀缓存治理与 MCP 沙箱",
+          org: "AI Lab 实习 / 智能体开源课题｜2026.03 - 2026.07",
+          bg: "例如：多轮工具调用智能体因系统提示含动态时间戳导致前缀缓存每轮失效，且长终端日志易撑爆上下文",
+          method: "例如：移除动态时间戳并固定 MCP 工具顺序改为只追加对话，接入禁外网 Docker 沙箱并对超长输出做首尾截断",
+          res: "例如：Prefix Cache 命中率从 22% 升至 86%，SWE-bench 200 题集 pass@1 达 51.0%、pass^3 达 38.5%"
+        }
+      };
+      var ph = phMap[genTrack] || phMap.sra;
+
+      var bodyInnerHtml = "";
+      if (expLevel === "zero") {
+        bodyInnerHtml =
+          '<div style="padding:14px 16px;background:var(--gold-bg);border-radius:10px;display:flex;flex-direction:column;gap:8px;">' +
+            '<div style="font-size:13.4px;font-weight:800;color:var(--ink);">💡 零项目基础切忌硬编虚假实习——先看目标一页纸标准，再靠实战补齐</div>' +
+            '<div style="font-size:12.6px;color:var(--ink2);line-height:1.65;">' +
+              '你可以先点击下方按钮，在右侧白纸载入本方向的<strong>【2v1 陪跑实战课题样板】</strong>，直观了解拿到算法岗面试需要怎样的消融实验与耗时/显存账本；随后可了解<strong>跃维 2v1 导师陪跑</strong>，由一线算法导师带你亲手跑通 1~2 段硬核项目。' +
             '</div>' +
-            '<div class="profile-edit-grid">' +
-              '<label class="field-lbl"><span>姓名</span><input class="input-box" type="text" value="' + escapeHtml(p.name) + '" placeholder="候选人姓名" oninput="updateCandidateProfileField(\'name\', this.value)" /></label>' +
-              '<label class="field-lbl"><span>求职意向岗位</span><input class="input-box" type="text" value="' + escapeHtml(p.targetTitle) + '" placeholder="例如：推荐算法工程师" oninput="updateCandidateProfileField(\'targetTitle\', this.value)" /></label>' +
-              '<label class="field-lbl"><span>学校 · 专业与起止时间</span><input class="input-box" type="text" value="' + escapeHtml(p.school) + '" placeholder="例如：浙江大学 · 计算机科学与技术 硕士（2024.09 - 2027.06）" oninput="updateCandidateProfileField(\'school\', this.value)" /></label>' +
-              '<label class="field-lbl"><span>成绩排名 / 研究方向与主修课（选填）</span><input class="input-box" type="text" value="' + escapeHtml(p.eduDetail || "") + '" placeholder="例如：GPA 3.85/4.0（前8%）｜研究方向：推荐排序与长序列建模" oninput="updateCandidateProfileField(\'eduDetail\', this.value)" /></label>' +
-              '<label class="field-lbl"><span>手机号</span><input class="input-box" type="text" value="' + escapeHtml(p.phone) + '" placeholder="138-xxxx-xxxx" oninput="updateCandidateProfileField(\'phone\', this.value)" /></label>' +
-              '<label class="field-lbl"><span>邮箱</span><input class="input-box" type="text" value="' + escapeHtml(p.email) + '" placeholder="yourname@edu.cn" oninput="updateCandidateProfileField(\'email\', this.value)" /></label>' +
-            '</div>' +
-          '</div>' +
-        '</div>'
-      );
-    }
-
-    /* 一体化区块 3：简历底部专业技能与可选论文/竞赛栏（紧随项目卡片下方，与右侧 A4 纸从上到下顺序完全一致） */
-    function renderUnifiedSkillsAndExtrasCardHtml(cand) {
-      var p = cand.profile || {};
-      var hasPub = Boolean(p.publicationsText && p.publicationsText.trim());
-      var hasHon = Boolean(p.honorsText && p.honorsText.trim());
-      var pubOpen = state.openOptionalModuleMap[cand.id + "_publications"] !== undefined
-        ? state.openOptionalModuleMap[cand.id + "_publications"]
-        : hasPub;
-      var honOpen = state.openOptionalModuleMap[cand.id + "_honors"] !== undefined
-        ? state.openOptionalModuleMap[cand.id + "_honors"]
-        : hasHon;
-
-      return (
-        '<div id="skillsAndExtrasCard" class="flat-card">' +
-          '<div class="flat-card-sec">' +
-            '<div class="sec-hd" style="margin-bottom:8px;">' +
-              '<div class="sec-title"><span>🛠️ 专业技能与可选论文 / 竞赛栏</span><span style="font-size:12px;font-weight:500;color:var(--muted);">（支持换行分条，冒号前自动加粗；可选栏留空自动从 A4 纸隐藏）</span></div>' +
-              '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-                '<button type="button" class="btn btn-outline btn-sm" onclick="fillStandardTrackSkills()">填入本方向标准双行技能栈</button>' +
-                '<button type="button" class="btn ' + (pubOpen ? 'btn-subtle' : 'btn-outline') + ' btn-sm" onclick="toggleOptionalResumeModule(\'publications\')">' +
-                  (hasPub ? '✓ ' : '+ ') + '论文与专利' + (pubOpen ? ' ▲' : '') +
-                '</button>' +
-                '<button type="button" class="btn ' + (honOpen ? 'btn-subtle' : 'btn-outline') + ' btn-sm" onclick="toggleOptionalResumeModule(\'honors\')">' +
-                  (hasHon ? '✓ ' : '+ ') + '竞赛获奖与开源' + (honOpen ? ' ▲' : '') +
-                '</button>' +
-                (!hasPub && !hasHon
-                  ? '<button type="button" class="btn btn-outline btn-sm" onclick="fillSampleAcademicAndAwards()">填入论文/竞赛示例</button>'
-                  : '') +
-              '</div>' +
-            '</div>' +
-            '<textarea class="textarea-box" rows="2" placeholder="工程与框架：熟练掌握 Python / C++ / PyTorch...\n方向核心栈：深入理解 DIN / RankMixer / vLLM..." oninput="updateCandidateProfileField(\'skillsLine\', this.value)">' + escapeHtml(p.skillsLine) + '</textarea>' +
-
-            (pubOpen
-              ? '<div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:5px;">' +
-                  '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12.2px;font-weight:700;color:var(--ink2);">' +
-                    '<span>论文与专利（每行一条，实时渲染至右侧 A4 纸「项目经历」下方）</span>' +
-                    (hasPub ? '<button type="button" style="border:none;background:none;color:var(--danger);cursor:pointer;font-size:12px;" onclick="clearOptionalResumeModule(\'publications\')">清空并隐藏</button>' : '') +
-                  '</div>' +
-                  '<textarea class="textarea-box" rows="2" placeholder="例如：[1] 一作, &quot;Paper Title...&quot;, KDD 2026 (CCF-A) / 已公开国家发明专利 1 项" oninput="updateCandidateProfileField(\'publicationsText\', this.value)">' + escapeHtml(p.publicationsText || "") + '</textarea>' +
-                '</div>'
-              : '') +
-
-            (honOpen
-              ? '<div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:5px;">' +
-                  '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12.2px;font-weight:700;color:var(--ink2);">' +
-                    '<span>竞赛获奖与开源（每行一条，留空则自动从 A4 纸隐藏）</span>' +
-                    (hasHon ? '<button type="button" style="border:none;background:none;color:var(--danger);cursor:pointer;font-size:12px;" onclick="clearOptionalResumeModule(\'honors\')">清空并隐藏</button>' : '') +
-                  '</div>' +
-                  '<textarea class="textarea-box" rows="2" placeholder="例如：KDD Cup 2026 全球 Top 2%（银牌） · ACM-ICPC 区域赛银奖 · 国家奖学金" oninput="updateCandidateProfileField(\'honorsText\', this.value)">' + escapeHtml(p.honorsText || "") + '</textarea>' +
-                '</div>'
-              : '') +
-          '</div>' +
-        '</div>'
-      );
-    }
-
-    /* 阶段 1：简历创建与智能精修一体化工作区（空态先上传/生成，成型后从上到下统管整份简历，项目区叠加 AI + Prism 课件知识智能服务） */
-    function renderResumeProjectsSegmentHtml(cand, sum, report) {
-      if (cand.projects.length === 0) {
-        var coldStartWelcomeHtml =
-          '<div class="health-strip">' +
-            '<div style="font-size:13px;color:var(--ink2);line-height:1.55;">' +
-              '👋 <strong>第一步：先上传已有简历，或 30 秒直接生成一页纸初稿</strong>，随后即可使用 AI 三步诊断与 Prism 课件知识智能精修。' +
-            '</div>' +
-            '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
-              '<button type="button" class="btn btn-subtle btn-sm" onclick="selectCandidateFromMenu(\'rec_rankmixer\')">✨ 手头暂无简历？载入「林知夏」标杆示例体验 →</button>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px;">' +
+              '<button type="button" class="btn btn-primary btn-sm" onclick="previewZeroBaseBlueprintLive()">👀 在右侧白纸预览本方向课题样板</button>' +
+              '<button type="button" class="btn btn-outline btn-sm" onclick="openMentoring2v1Modal()">🚀 了解跃维 2v1 陪跑方案</button>' +
             '</div>' +
           '</div>';
-        return coldStartWelcomeHtml + renderResumeStarterPanelHtml(cand, false);
+      } else {
+        bodyInnerHtml =
+          visibleItems.map(function(it, idx) {
+            var numStr = cnNums[idx] || String(idx + 1);
+            return (
+              '<div style="' + (idx > 0 ? 'border-top:1px dashed var(--line);padding-top:14px;margin-top:12px;' : '') + 'display:flex;flex-direction:column;gap:8px;">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                  '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                    '<span class="proj-num-tag">项目' + numStr + '</span>' +
+                    '<span style="font-size:12.2px;color:var(--muted);">按下面 3 个小问题大白话填写，右侧白纸实时分段成稿</span>' +
+                  '</div>' +
+                  '<div style="display:flex;gap:5px;align-items:center;">' +
+                    '<button type="button" class="btn btn-outline btn-sm" style="padding:3px 9px;font-size:11.8px;" onclick="clearWizardProjectSlot(' + idx + ')">清空此段</button>' +
+                    '<button type="button" class="btn btn-outline btn-sm" style="padding:3px 9px;font-size:11.8px;color:var(--danger);" onclick="removeGeneratorProjectSlot(' + idx + ')">🗑️ 删除此段</button>' +
+                  '</div>' +
+                '</div>' +
+                '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;">' +
+                  '<label class="field-lbl"><span>项目名称</span><input class="input-box" type="text" value="' + escapeHtml(it.title) + '" placeholder="' + escapeHtml(ph.title) + '" oninput="updateStep2ProjectSubField(' + idx + ', \'title\', this.value)" /></label>' +
+                  '<label class="field-lbl"><span>单位 / 实验室与起止时间</span><input class="input-box" type="text" value="' + escapeHtml(it.orgAndTime) + '" placeholder="' + escapeHtml(ph.org) + '" oninput="updateStep2ProjectSubField(' + idx + ', \'orgAndTime\', this.value)" /></label>' +
+                '</div>' +
+                '<label class="field-lbl"><span>1) 背景与基线痛点（1 句话，当时解决什么问题/瓶颈？）</span>' +
+                  '<input class="input-box" type="text" value="' + escapeHtml(it.bgPain || "") + '" placeholder="' + escapeHtml(ph.bg) + '" oninput="updateStep2ProjectSubField(' + idx + ', \'bgPain\', this.value)" />' +
+                '</label>' +
+                '<label class="field-lbl"><span>2) 核心技术做法（1~2 句话，你具体改进了什么模型 / 序列 / 推理调度？）</span>' +
+                  '<textarea class="textarea-box" rows="2" placeholder="' + escapeHtml(ph.method) + '" oninput="updateStep2ProjectSubField(' + idx + ', \'coreMethod\', this.value)">' + escapeHtml(it.coreMethod || "") + '</textarea>' +
+                '</label>' +
+                '<label class="field-lbl"><span>3) 实验结果与工程边界（1 句话，离线/线上指标、P95 耗时或显存，不确定数字可先留空）</span>' +
+                  '<input class="input-box" type="text" value="' + escapeHtml(it.resultBound || "") + '" placeholder="' + escapeHtml(ph.res) + '" oninput="updateStep2ProjectSubField(' + idx + ', \'resultBound\', this.value)" />' +
+                '</label>' +
+              '</div>'
+            );
+          }).join("") +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-top:12px;">' +
+            '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
+              (visibleItems.length < 4
+                ? '<button type="button" class="btn btn-outline btn-sm" onclick="addGeneratorProjectSlot()">+ 再添加一段项目 / 实习经历</button>'
+                : '') +
+              (expLevel === "single"
+                ? '<span style="font-size:12px;color:var(--gold-deep);">提示：仅 1 段经历在第 ④ 步会自动提供「2v1 陪跑项目扩充」整页对比建议。</span>'
+                : '') +
+            '</div>' +
+          '</div>';
       }
 
-      var starterDrawerHtml = state.openStarterDrawer
-        ? renderResumeStarterPanelHtml(cand, true)
-        : '';
+      return (
+        '<div class="flat-card-sec">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">' +
+            '<div style="font-size:13.6px;font-weight:800;color:var(--ink);">第 ② 步：分段填写项目 / 实习 / 科研经历</div>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+              (expLevel !== "zero"
+                ? '<button type="button" class="btn btn-outline btn-sm" onclick="fillStep2SampleProjects()">填入本方向示例经历</button>'
+                : '') +
+              '<button type="button" class="btn btn-outline btn-sm" style="color:var(--danger);" onclick="clearWizardStepFields(2)">🗑️ 清空全部项目</button>' +
+            '</div>' +
+          '</div>' +
+          '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px;">' +
+            '<button type="button" class="filter-pill' + (expLevel === "multi" ? " active" : "") + '" onclick="setGeneratorExpLevel(\'multi\')">已有 2~3 段实习 / 科研 / 竞赛</button>' +
+            '<button type="button" class="filter-pill' + (expLevel === "single" ? " active" : "") + '" onclick="setGeneratorExpLevel(\'single\')">目前仅 1 段课程实验 / 大作业</button>' +
+            '<button type="button" class="filter-pill' + (expLevel === "zero" ? " active" : "") + '" onclick="setGeneratorExpLevel(\'zero\')">暂时零项目基础（了解 2v1 陪跑）</button>' +
+          '</div>' +
+          bodyInnerHtml +
+        '</div>' +
+
+        '<div class="flat-card-sec" style="background:var(--paper);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">' +
+          '<button type="button" class="btn btn-outline btn-sm" onclick="goToWizardStep(1)">← 上一步：① 基本信息与教育</button>' +
+          '<button type="button" class="btn btn-primary btn-sm" onclick="goToWizardStep(3)">下一步：③ 填写技能与论文获奖 →</button>' +
+        '</div>'
+      );
+    }
+
+    /* 第 ③ 步：点选/编辑专业技能，按需填写论文专利与竞赛获奖（留空自动从 A4 纸隐藏） */
+    function renderWizardStep3BodySecsHtml(cand) {
+      var p = cand.profile || {};
+      var tr = (state.genDraft && state.genDraft.track) || detectDefaultMentoringTrack(cand) || "sra";
+      var hasSkills = Boolean(p.skillsLine && p.skillsLine.trim());
+      var hasPub = Boolean(p.publicationsText && p.publicationsText.trim());
+      var hasHon = Boolean(p.honorsText && p.honorsText.trim());
+
+      var quickChipPool = {
+        sra: ["Python / C++ / PyTorch", "DIN / DCN-v2 / RankMixer", "TWIN 万级长序列", "双塔召回 + logQ 纠偏", "PLE / ESMM 概率校准", "Faiss / HNSW 向量压测", "GAUC / PCOC 与分层 A/B"],
+        llm: ["Python / C++17 / CUDA / Triton", "MLA 576维低秩键值压缩", "vLLM PagedAttention", "FlashAttention / 算子融合", "Prefix Cache 与分块预填充", "FP8 / INT4 量化校准", "TTFT / TPOT 尾延迟剖析"],
+        agent: ["Python / Go / PyTorch / Docker", "Agent Harness 只追加前缀缓存", "MCP 工具协议与禁外网沙箱", "GRPO / GDPO 强化学习后训练", "Tree-sitter AST 混合检索", "SWE-bench pass@k / pass^k", "vLLM 异步采样管线"]
+      };
+      var chips = quickChipPool[tr] || quickChipPool.sra;
+      var skillChipsHtml = chips.map(function(c) {
+        return '<button type="button" class="quick-chip" onclick="appendQuickSkillChip(\'' + escapeHtml(c) + '\')">+ ' + escapeHtml(c) + '</button>';
+      }).join("");
+
+      return (
+        '<div class="flat-card-sec">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">' +
+            '<div style="font-size:13.6px;font-weight:800;color:var(--ink);">第 ③ 步：补充专业技能栈、论文专利与竞赛获奖</div>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+              '<button type="button" class="btn btn-outline btn-sm" onclick="fillStandardTrackSkills()">一键填入双行标准技能栈</button>' +
+              '<button type="button" class="btn btn-outline btn-sm" style="color:var(--danger);" onclick="clearWizardStepFields(3)">🗑️ 清空本步</button>' +
+            '</div>' +
+          '</div>' +
+
+          '<div style="display:flex;flex-direction:column;gap:6px;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+              '<span style="font-size:12.4px;font-weight:750;color:var(--ink2);">1) 专业技能（点选下方标签快速追加，或按换行分条编辑，冒号前自动加粗）</span>' +
+              (hasSkills ? '<button type="button" style="border:none;background:none;color:var(--danger);cursor:pointer;font-size:12px;" onclick="updateCandidateProfileField(\'skillsLine\', \'\');renderResumeView();">清空技能</button>' : '') +
+            '</div>' +
+            '<div class="quick-chip-row" style="margin:2px 0 4px;">' + skillChipsHtml + '</div>' +
+            '<textarea id="wizInpSkills" class="textarea-box" rows="3" placeholder="工程与框架：熟练掌握 Python / C++ / PyTorch...\n方向核心栈：深入理解 DIN / RankMixer / vLLM..." oninput="updateCandidateProfileField(\'skillsLine\', this.value)">' + escapeHtml(p.skillsLine) + '</textarea>' +
+          '</div>' +
+
+          '<div style="margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:6px;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+              '<span style="font-size:12.4px;font-weight:750;color:var(--ink2);">2) 论文与专利 <span style="font-weight:500;color:var(--muted);">（选填 · 留空则自动从右侧 A4 纸隐藏，不留尴尬空白栏）</span></span>' +
+              '<div style="display:flex;gap:8px;align-items:center;">' +
+                (!hasPub ? '<button type="button" style="border:none;background:none;color:var(--blue);cursor:pointer;font-size:12px;font-weight:650;" onclick="fillSampleSingleOptional(\'publications\')">填入示例</button>' : '') +
+                (hasPub ? '<button type="button" style="border:none;background:none;color:var(--danger);cursor:pointer;font-size:12px;" onclick="clearOptionalResumeModule(\'publications\')">清空并隐藏</button>' : '') +
+              '</div>' +
+            '</div>' +
+            '<textarea id="wizInpPubs" class="textarea-box" rows="2" placeholder="例如：[1] 一作, &quot;Paper Title...&quot;, KDD 2026 (CCF-A) / 已公开国家发明专利 1 项" oninput="updateCandidateProfileField(\'publicationsText\', this.value)">' + escapeHtml(p.publicationsText || "") + '</textarea>' +
+          '</div>' +
+
+          '<div style="margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:6px;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+              '<span style="font-size:12.4px;font-weight:750;color:var(--ink2);">3) 竞赛获奖与开源贡献 <span style="font-weight:500;color:var(--muted);">（选填 · 留空自动从 A4 纸隐藏）</span></span>' +
+              '<div style="display:flex;gap:8px;align-items:center;">' +
+                (!hasHon ? '<button type="button" style="border:none;background:none;color:var(--blue);cursor:pointer;font-size:12px;font-weight:650;" onclick="fillSampleSingleOptional(\'honors\')">填入示例</button>' : '') +
+                (hasHon ? '<button type="button" style="border:none;background:none;color:var(--danger);cursor:pointer;font-size:12px;" onclick="clearOptionalResumeModule(\'honors\')">清空并隐藏</button>' : '') +
+              '</div>' +
+            '</div>' +
+            '<textarea id="wizInpHonors" class="textarea-box" rows="2" placeholder="例如：KDD Cup 2026 全球 Top 2%（银牌） · ACM-ICPC 区域赛银奖 · 国家奖学金" oninput="updateCandidateProfileField(\'honorsText\', this.value)">' + escapeHtml(p.honorsText || "") + '</textarea>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="flat-card-sec" style="background:var(--paper);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">' +
+          '<button type="button" class="btn btn-outline btn-sm" onclick="goToWizardStep(2)">← 上一步：② 项目经历</button>' +
+          '<button type="button" class="btn btn-primary btn-sm" onclick="finishWizardToSmartRefine()">✨ 完成分步初稿，进入 ④ AI 诊断与课件精修 →</button>' +
+        '</div>'
+      );
+    }
+
+    /* 阶段 1：四步渐进式简历创建与智能精修工作区（① 基本信息 → ② 项目经历 → ③ 技能获奖 → ④ AI + Prism 课件深度精修） */
+    function renderResumeProjectsSegmentHtml(cand, sum, report) {
+      var undoStripHtml = renderUndoClearStripHtml();
+      var curStep = [1, 2, 3, 4].indexOf(state.wizardStep) !== -1 ? state.wizardStep : (cand.projects.length > 0 ? 4 : 1);
+      var uploadDrawerSec = state.showQuickUploadDrawer ? renderQuickUploadDrawerSecHtml() : "";
+
+      if (curStep === 1) {
+        return undoStripHtml +
+          '<div class="flat-card" id="progressiveWizardCard">' +
+            renderWizardStepperHeaderSecHtml(cand) +
+            uploadDrawerSec +
+            renderWizardStep1BodySecsHtml(cand) +
+          '</div>';
+      }
+
+      if (curStep === 2) {
+        return undoStripHtml +
+          '<div class="flat-card" id="progressiveWizardCard">' +
+            renderWizardStepperHeaderSecHtml(cand) +
+            uploadDrawerSec +
+            renderWizardStep2BodySecsHtml(cand) +
+          '</div>';
+      }
+
+      if (curStep === 3) {
+        return undoStripHtml +
+          '<div class="flat-card" id="progressiveWizardCard">' +
+            renderWizardStepperHeaderSecHtml(cand) +
+            uploadDrawerSec +
+            renderWizardStep3BodySecsHtml(cand) +
+          '</div>';
+      }
+
+      // curStep === 4：AI 三步修改诊断 + 单句上纸对比 + Prism 课件知识赋能
+      if (cand.projects.length === 0) {
+        return undoStripHtml +
+          '<div class="flat-card" id="progressiveWizardCard">' +
+            renderWizardStepperHeaderSecHtml(cand) +
+            uploadDrawerSec +
+            '<div class="flat-card-sec" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">' +
+              '<div style="font-size:13.2px;color:var(--ink2);line-height:1.6;">' +
+                '当前还没有项目经历可供 AI 诊断。你可以返回<strong>第 ② 步分段填写</strong>，或一键生成当前方向的可编辑项目模板骨架。' +
+              '</div>' +
+              '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+                '<button type="button" class="btn btn-outline btn-sm" onclick="goToWizardStep(2)">← 回第 ② 步填写项目</button>' +
+                '<button type="button" class="btn btn-primary btn-sm" onclick="generateTemplateProjectsForStep4()">✨ 生成本方向可编辑初稿骨架</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+      }
+
+      var stepperCardHtml =
+        '<div class="flat-card" id="progressiveWizardCard">' +
+          renderWizardStepperHeaderSecHtml(cand) +
+          uploadDrawerSec +
+        '</div>';
 
       var healthStripHtml =
         '<div id="liveHealthStripMount" class="health-strip">' +
@@ -5320,15 +5547,16 @@
         '</div>';
 
       var underfillBannerHtml = buildUnderfillDiagnosisBannerHtml(cand, report.a4);
-      var profileCardHtml = renderUnifiedProfileHeaderCardHtml(cand);
 
       var projectsSectionBarHtml =
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:2px 2px 0;">' +
           '<div style="font-size:13.2px;font-weight:800;color:var(--ink2);display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
-            '<span>🧠 核心项目智能精修</span>' +
-            '<span style="font-size:12px;font-weight:500;color:var(--muted);">（AI 三步诊断 · 单句上纸实时对比 · Prism 课件知识库深度赋能）</span>' +
+            '<span>🧠 第 ④ 步：核心项目 AI 三步诊断与课件精修</span>' +
+            '<span style="font-size:12px;font-weight:500;color:var(--muted);">（点击单条诊断上纸实时看整页变化；顶部 ①②③ 步可随时回头改信息）</span>' +
           '</div>' +
-          '<button type="button" class="btn btn-outline btn-sm" onclick="addNewProjectCard()">+ 新增一段项目</button>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+            '<button type="button" class="btn btn-outline btn-sm" onclick="addNewProjectCard()">+ 新增一段项目</button>' +
+          '</div>' +
         '</div>';
 
       var cnNums = ["一", "二", "三", "四", "五", "六"];
@@ -5336,18 +5564,16 @@
         return renderCleanDiffProjectCardHtml(pr, pIdx, cnNums[pIdx] || String(pIdx + 1));
       }).join("");
 
-      var skillsAndExtrasHtml = renderUnifiedSkillsAndExtrasCardHtml(cand);
-
-      return starterDrawerHtml +
+      return undoStripHtml +
+        stepperCardHtml +
         healthStripHtml +
         underfillBannerHtml +
-        profileCardHtml +
         projectsSectionBarHtml +
         cardsHtml +
-        skillsAndExtrasHtml +
         '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-top:2px;">' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-            '<button type="button" class="btn btn-outline btn-sm" onclick="addNewProjectCard()">+ 再添加一段项目 / 实习经历</button>' +
+            '<button type="button" class="btn btn-outline btn-sm" onclick="goToWizardStep(3)">← 上一步：③ 技能与论文获奖</button>' +
+            '<button type="button" class="btn btn-outline btn-sm" onclick="addNewProjectCard()">+ 再添加一段项目</button>' +
             (cand.projects.length <= 2
               ? '<button type="button" class="btn btn-subtle btn-sm" onclick="openMentoring2v1Modal()">🚀 项目不够硬核？了解 2v1 陪跑扩充</button>'
               : '') +
@@ -5369,7 +5595,7 @@
       });
     }
 
-    /* 单层干净的项目 Diff 精修卡片（支持单条诊断一键上纸/还原对比，实时反馈整页效果） */
+    /* 单层干净的项目 Diff 精修卡片（支持单条诊断一键上纸/还原对比，且支持删除任意项目包括最后一段） */
     function renderCleanDiffProjectCardHtml(pr, pIdx, cnNum) {
       var isLocked = Boolean(pr.locked);
       var isStreaming = state.streamingProjectId === pr.id;
@@ -5398,7 +5624,10 @@
       var headerControlsHtml = "";
       if (isLocked) {
         headerControlsHtml =
-          '<button type="button" class="btn btn-subtle btn-sm" style="background:var(--ok-bg);color:var(--ok);border-color:var(--ok-line);" onclick="toggleProjectLock(\'' + escapeHtml(pr.id) + '\')">✓ 已锁定（解锁微调）</button>';
+          '<div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">' +
+            '<button type="button" class="btn btn-subtle btn-sm" style="background:var(--ok-bg);color:var(--ok);border-color:var(--ok-line);" onclick="toggleProjectLock(\'' + escapeHtml(pr.id) + '\')">✓ 已锁定（解锁微调）</button>' +
+            '<button type="button" class="btn btn-outline btn-sm" style="color:var(--danger);padding:5px 8px;" title="删除本段项目" onclick="deleteProjectCard(\'' + escapeHtml(pr.id) + '\')">🗑️ 删除</button>' +
+          '</div>';
       } else {
         headerControlsHtml =
           '<div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">' +
@@ -5408,9 +5637,7 @@
               (isStreaming ? '诊断中...' : '✨ AI 诊断') +
             '</button>' +
             '<button type="button" class="btn btn-primary btn-sm" onclick="toggleProjectLock(\'' + escapeHtml(pr.id) + '\')">锁定定稿</button>' +
-            (getCurrentCandidate().projects.length > 1
-              ? '<button type="button" class="btn btn-outline btn-sm" style="color:var(--danger);padding:5px 8px;" title="删除本段项目" onclick="deleteProjectCard(\'' + escapeHtml(pr.id) + '\')">✕</button>'
-              : '') +
+            '<button type="button" class="btn btn-outline btn-sm" style="color:var(--danger);padding:5px 8px;" title="删除本段项目" onclick="deleteProjectCard(\'' + escapeHtml(pr.id) + '\')">🗑️ 删除</button>' +
           '</div>';
       }
 
@@ -5464,15 +5691,14 @@
 
         var bulletsInputsHtml = (pr.revisedBullets || []).map(function(bText, bIdx) {
           var info = measureBulletLineInfo(bText);
+          var bulletDelLabel = pr.revisedBullets.length > 1 ? "删除" : "清空";
           return (
             '<div>' +
               '<div class="bullet-meta-bar">' +
                 '<span style="font-weight:700;color:var(--ink2);">句子 ' + (bIdx + 1) + ' <span style="font-weight:500;color:var(--muted);font-size:11.4px;">（输入即实时高亮同步右侧白纸）</span></span>' +
                 '<div style="display:flex;align-items:center;gap:10px;">' +
                   '<span id="bulletStat_' + escapeHtml(pr.id) + '_' + bIdx + '" class="line-stat ' + (info.isOver ? 'over' : 'ok') + '">' + escapeHtml(info.label) + '</span>' +
-                  ((pr.revisedBullets.length > 1)
-                    ? '<button type="button" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:12px;" onclick="removeProjectBullet(\'' + escapeHtml(pr.id) + '\', ' + bIdx + ')">删除</button>'
-                    : '') +
+                  '<button type="button" style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:12px;" onclick="removeProjectBullet(\'' + escapeHtml(pr.id) + '\', ' + bIdx + ')">' + bulletDelLabel + '</button>' +
                 '</div>' +
               '</div>' +
               '<textarea id="bulletInput_' + escapeHtml(pr.id) + '_' + bIdx + '" class="textarea-box" rows="2" onfocus="spotlightPaperTarget(\'bullet\', \'' + escapeHtml(pr.id) + '\', ' + bIdx + ', \'正在编辑：项目' + escapeHtml(cnNum) + ' · 句子 ' + (bIdx + 1) + '\')" oninput="handleBulletLiveInput(\'' + escapeHtml(pr.id) + '\', ' + bIdx + ', this.value)">' + escapeHtml(bText) + '</textarea>' +
@@ -6576,9 +6802,12 @@
     function selectCandidateFromMenu(cid) {
       closeDemoDropdown();
       state._userForcedProjectsTab = false;
+      state.showQuickUploadDrawer = false;
       state.openStarterDrawer = false;
       state.openProfileDrawer = false;
+      state.wizardStep = 4;
       selectCandidate(cid);
+      syncStep2SlotsFromCandidateProjects(getCurrentCandidate());
       state.activeView = "resume";
       state.resumeSubTab = "projects";
       syncUrlParams();
@@ -6586,20 +6815,147 @@
       renderAll();
       var c = getCurrentCandidate();
       if (c && c.profile && c.profile.name) {
-        showToast("已载入「" + c.profile.name + "」示例简历（右上角可随时切回我的简历）");
+        showToast("已载入「" + c.profile.name + "」示例简历（点顶部「🗑️ 清空从 0 开始」可随时从零填写）");
       }
     }
 
     function selectCustomResumeFromMenu() {
       closeDemoDropdown();
       state._userForcedProjectsTab = false;
+      state.showQuickUploadDrawer = false;
       selectCandidate("custom");
+      var hasCustomProj = Boolean(state.candidates.custom && state.candidates.custom.projects && state.candidates.custom.projects.length > 0);
+      state.wizardStep = hasCustomProj ? 4 : 1;
+      if (hasCustomProj) {
+        syncStep2SlotsFromCandidateProjects(state.candidates.custom);
+      }
       state.activeView = "resume";
       state.resumeSubTab = "projects";
-      state.openStarterDrawer = !(state.candidates.custom && state.candidates.custom.projects.length > 0);
       syncUrlParams();
       scheduleSaveDraft(false);
       renderAll();
+    }
+
+    /* 一键式从 0 开始：无论当前在看哪份示例还是写到一半，立即清空归零回到第 ① 步，并附带防误触一键撤销 */
+    function startOverFromZero() {
+      closeDemoDropdown();
+      closeVersionDropdown();
+
+      var prevCand = getCurrentCandidate();
+      var p = (prevCand && prevCand.profile) || {};
+      var hasNonEmptyWork = Boolean(
+        prevCand && (
+          prevCand.id !== "custom" ||
+          (prevCand.projects && prevCand.projects.length > 0) ||
+          (p.name && p.name.trim()) ||
+          (p.school && p.school.trim()) ||
+          (p.eduDetail && p.eduDetail.trim()) ||
+          (p.phone && p.phone.trim()) ||
+          (p.email && p.email.trim()) ||
+          (p.skillsLine && p.skillsLine.trim()) ||
+          (p.publicationsText && p.publicationsText.trim()) ||
+          (p.honorsText && p.honorsText.trim())
+        )
+      );
+
+      if (hasNonEmptyWork) {
+        var labelParts = [];
+        if (p.name && p.name.trim()) labelParts.push(p.name.trim());
+        else if (prevCand.tabLabel) labelParts.push(prevCand.tabLabel);
+        if (prevCand.projects && prevCand.projects.length > 0) {
+          labelParts.push(prevCand.projects.length + " 段项目");
+        }
+        state.undoClearBackup = {
+          prevCandidateId: state.currentCandidateId,
+          prevCandClone: cloneDeep(prevCand),
+          prevCustomClone: cloneDeep(state.candidates.custom),
+          prevDirtyMap: cloneDeep(state.dirtyCandidates),
+          prevUserHasDraft: state.userHasCustomDraft,
+          prevWizardStep: state.wizardStep,
+          prevGenDraft: cloneDeep(state.genDraft),
+          label: labelParts.join(" · ") || "刚才的简历草稿",
+          ts: Date.now()
+        };
+      }
+
+      state.candidates.custom = normalizeCandidate({
+        id: "custom",
+        tabLabel: "我的简历",
+        defaultJdId: "sra_rank",
+        profile: {
+          name: "",
+          school: "",
+          eduDetail: "",
+          phone: "",
+          email: "",
+          targetTitle: "推荐算法工程师",
+          skillsLine: "",
+          publicationsText: "",
+          honorsText: ""
+        },
+        projects: []
+      }, "custom");
+      delete state.dirtyCandidates.custom;
+
+      state.currentCandidateId = "custom";
+      state.userHasCustomDraft = false;
+      state.wizardStep = 1;
+      state.showQuickUploadDrawer = false;
+      state.openStarterDrawer = false;
+      state.openProfileDrawer = false;
+      state.genDraft = {
+        track: "sra",
+        expLevel: "multi",
+        items: [createEmptyStep2Slot(), createEmptyStep2Slot()]
+      };
+      state.activeView = "resume";
+      state.resumeSubTab = "projects";
+      state.a4ViewMode = "highlight";
+      state.liveFocusTarget = null;
+      state.lastLiveEditLabel = "已清空全部内容，回到第 ① 步从 0 开始";
+      invalidateCandidateMeasuredHeight("custom");
+
+      var pasteBox = document.getElementById("rawResumePasteBox");
+      if (pasteBox) pasteBox.value = "";
+
+      syncUrlParams();
+      scheduleSaveDraft(true);
+      renderAll();
+      if (typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0);
+      showToast(
+        hasNonEmptyWork
+          ? "🗑️ 已一键清空，回到第 ① 步从 0 开始（顶部黄条可一键撤销恢复）"
+          : "当前已是全新的空白第 ① 步，可直接按步骤填写"
+      );
+    }
+
+    function undoStartOverFromZero() {
+      var bk = state.undoClearBackup;
+      if (!bk) return;
+      if (bk.prevCustomClone) {
+        state.candidates.custom = normalizeCandidate(bk.prevCustomClone, "custom");
+      }
+      if (bk.prevCandidateId && bk.prevCandClone) {
+        state.candidates[bk.prevCandidateId] = normalizeCandidate(bk.prevCandClone, bk.prevCandidateId);
+        state.currentCandidateId = bk.prevCandidateId;
+      }
+      state.dirtyCandidates = bk.prevDirtyMap || {};
+      state.userHasCustomDraft = Boolean(bk.prevUserHasDraft);
+      state.wizardStep = [1, 2, 3, 4].indexOf(bk.prevWizardStep) !== -1 ? bk.prevWizardStep : 4;
+      if (bk.prevGenDraft) {
+        state.genDraft = cloneDeep(bk.prevGenDraft);
+      }
+      state.undoClearBackup = null;
+      invalidateCandidateMeasuredHeight(state.currentCandidateId);
+      syncUrlParams();
+      scheduleSaveDraft(true);
+      renderAll();
+      showToast("↺ 已撤销清空，恢复刚才的全部简历内容");
+    }
+
+    function dismissUndoClearBanner() {
+      state.undoClearBackup = null;
+      renderResumeView();
     }
 
     function syncUrlParams() {
@@ -6619,7 +6975,7 @@
       } else if (viewName === "projects" || viewName === "import") {
         state.activeView = "resume";
         state.resumeSubTab = "projects";
-        if (viewName === "import") state.openStarterDrawer = true;
+        if (viewName === "import") state.showQuickUploadDrawer = true;
       } else {
         state.activeView = normalizeViewName(viewName);
       }
@@ -6634,7 +6990,7 @@
       state.activeView = "resume";
       if (subTab === "import") {
         state.resumeSubTab = "projects";
-        state.openStarterDrawer = true;
+        state.showQuickUploadDrawer = true;
       } else {
         state.resumeSubTab = subTab === "checkup" ? "checkup" : "projects";
       }
@@ -6647,7 +7003,7 @@
     function switchResumeSubTab(subTab, userForced) {
       if (subTab === "import") {
         state.resumeSubTab = "projects";
-        state.openStarterDrawer = true;
+        state.showQuickUploadDrawer = true;
       } else {
         state.resumeSubTab = subTab === "checkup" ? "checkup" : "projects";
       }
@@ -6682,25 +7038,28 @@
 
     function resetCurrentCandidate() {
       var cid = state.currentCandidateId;
+      if (cid === "custom") {
+        startOverFromZero();
+        return;
+      }
       var srcCands = getRawSourceData().candidates || {};
       var freshRaw = srcCands[cid] || FALLBACK_WORKBENCH_DATA.candidates[cid] || FALLBACK_WORKBENCH_DATA.candidates.custom;
       state.candidates[cid] = normalizeCandidate(freshRaw, cid);
       delete state.dirtyCandidates[cid];
-      if (cid === "custom") {
-        state.userHasCustomDraft = false;
-        state.openStarterDrawer = false;
-      }
+      state.wizardStep = 4;
+      syncStep2SlotsFromCandidateProjects(state.candidates[cid]);
       invalidateCandidateMeasuredHeight(cid);
       state.liveFocusTarget = null;
       state.lastLiveEditLabel = "";
       scheduleSaveDraft(true);
       renderAll();
-      showToast(cid === "custom" ? "已清空并重置「我的简历」草稿" : ("已恢复「" + state.candidates[cid].profile.name + "」的默认数据"));
+      showToast("已恢复「" + state.candidates[cid].profile.name + "」的默认示例数据");
     }
 
     function focusProjectCard(projId) {
       state.activeView = "resume";
       state.resumeSubTab = "projects";
+      state.wizardStep = 4;
       state._userForcedProjectsTab = true;
       syncUrlParams();
       renderAll();
@@ -6771,6 +7130,9 @@
     function updateCandidateProfileField(field, val) {
       var cand = getCurrentCandidate();
       cand.profile[field] = val;
+      if (cand.id === "custom" && String(val || "").trim()) {
+        state.userHasCustomDraft = true;
+      }
       if (state.a4ViewMode === "original") {
         state.a4ViewMode = "highlight";
         syncA4ViewModePillsDom();
@@ -6785,6 +7147,18 @@
       };
       state.liveFocusTarget = { type: "profile", projId: spotKey, bulletIdx: -1, ts: Date.now() };
       state.lastLiveEditLabel = spotLabelMap[spotKey] || "个人信息已同步白纸";
+
+      var step1Sub = document.getElementById("wizStep1SubText");
+      if (step1Sub) {
+        var s1Done = Boolean((cand.profile.name && cand.profile.name.trim()) && (cand.profile.school && cand.profile.school.trim()));
+        step1Sub.textContent = s1Done ? "✓ 已填" : "第 1 步";
+      }
+      var step3Sub = document.getElementById("wizStep3SubText");
+      if (step3Sub) {
+        var s3Done = Boolean(cand.profile.skillsLine && cand.profile.skillsLine.trim());
+        step3Sub.textContent = s3Done ? "✓ 已填" : "第 3 步";
+      }
+
       markCandidateDirty(cand.id);
       scheduleSaveDraft(false);
       renderTopbar();
@@ -7081,6 +7455,60 @@
       return customCand;
     }
 
+    function clearRawResumePasteBox() {
+      var box = document.getElementById("rawResumePasteBox");
+      if (box) {
+        box.value = "";
+        box.focus();
+      }
+      var hintEl = document.getElementById("uploadParseHint");
+      if (hintEl) {
+        hintEl.style.color = "var(--muted)";
+        hintEl.textContent = "仅保存在当前浏览器本地，发送大模型前自动脱敏手机与邮箱。";
+      }
+      showToast("已清空粘贴框文本");
+    }
+
+    function toggleQuickUploadDrawer() {
+      state.showQuickUploadDrawer = !state.showQuickUploadDrawer;
+      renderResumeView();
+    }
+
+    function syncStep2SlotsFromCandidateProjects(cand) {
+      if (!cand || !Array.isArray(cand.projects) || cand.projects.length === 0) return;
+      var mapped = cand.projects.map(function(pr) {
+        var b = Array.isArray(pr.revisedBullets) ? pr.revisedBullets.filter(Boolean) : [];
+        var bg = "";
+        var method = "";
+        var res = "";
+        if (b.length === 1) {
+          method = b[0];
+        } else if (b.length === 2) {
+          bg = b[0];
+          method = b[1];
+        } else if (b.length >= 3) {
+          bg = b[0];
+          method = b[1];
+          res = b.slice(2).join("；");
+        }
+        return {
+          projId: pr.id,
+          title: pr.title || "",
+          orgAndTime: pr.orgAndTime || "",
+          bgPain: bg,
+          coreMethod: method,
+          resultBound: res,
+          summary: [bg, method, res].filter(Boolean).join(" ")
+        };
+      });
+      state.genDraft.items = mapped;
+      if (cand.projects.length === 1 && state.genDraft.expLevel === "zero") {
+        state.genDraft.expLevel = "single";
+      } else if (cand.projects.length >= 2 && state.genDraft.expLevel !== "multi") {
+        state.genDraft.expLevel = "multi";
+      }
+    }
+
     function parseAndImportPastedResume() {
       var box = document.getElementById("rawResumePasteBox");
       var raw = box ? (box.value || "").trim() : "";
@@ -7093,8 +7521,12 @@
       state.candidates.custom = updatedCustom;
       state.currentCandidateId = "custom";
       state.userHasCustomDraft = true;
+      state.undoClearBackup = null;
+      state.showQuickUploadDrawer = false;
       state.openStarterDrawer = false;
       state.openProfileDrawer = false;
+      state.wizardStep = 4;
+      syncStep2SlotsFromCandidateProjects(updatedCustom);
       state.activeView = "resume";
       state.resumeSubTab = "projects";
       state.a4ViewMode = "highlight";
@@ -7104,21 +7536,27 @@
         bulletIdx: -1,
         ts: Date.now()
       };
-      state.lastLiveEditLabel = "已自动拆解为 " + updatedCustom.projects.length + " 段项目并同步白纸";
+      state.lastLiveEditLabel = "已自动拆解为 " + updatedCustom.projects.length + " 段项目并直达第 ④ 步精修";
       markCandidateDirty("custom");
       syncUrlParams();
       scheduleSaveDraft(true);
       renderAll();
       if (typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0);
-      showToast("已自动拆解为 " + updatedCustom.projects.length + " 段项目，并启动 AI 三步修改诊断");
+      showToast("已自动拆解为 " + updatedCustom.projects.length + " 段项目，直达第 ④ 步 AI 三步修改诊断");
     }
 
-    /* 一体化起步（上传 vs 30 秒生成）、抬头折叠与阶段 2 选岗对标控制器 */
+    /* 四步渐进式向导、上传抽屉、实时上纸与分块清空控制器 */
     function openStarterInMode(mode) {
       state.activeView = "resume";
       state.resumeSubTab = "projects";
-      state.resumeCreateMode = mode === "generate" ? "generate" : "upload";
-      state.openStarterDrawer = true;
+      if (mode === "upload") {
+        state.resumeCreateMode = "upload";
+        state.showQuickUploadDrawer = true;
+      } else {
+        state.resumeCreateMode = "generate";
+        state.showQuickUploadDrawer = false;
+        if (getCurrentCandidate().projects.length === 0) state.wizardStep = 1;
+      }
       syncUrlParams();
       scheduleSaveDraft(false);
       renderAll();
@@ -7126,34 +7564,209 @@
     }
 
     function toggleStarterDrawer() {
-      state.openStarterDrawer = !state.openStarterDrawer;
-      renderResumeView();
+      toggleQuickUploadDrawer();
     }
 
     function setResumeCreateMode(mode) {
-      state.resumeCreateMode = mode === "generate" ? "generate" : "upload";
+      state.resumeCreateMode = mode === "upload" ? "upload" : "generate";
+      state.showQuickUploadDrawer = (mode === "upload");
       renderResumeView();
     }
 
     function toggleProfileDrawer() {
-      state.openProfileDrawer = !state.openProfileDrawer;
-      renderResumeView();
+      goToWizardStep(1);
     }
 
     function focusProfileOrSkillsSection(target) {
+      goToWizardStep(target === "skills" ? 3 : 1);
+    }
+
+    function goToWizardStep(stepNum) {
+      var targetStep = parseInt(stepNum, 10);
+      if ([1, 2, 3, 4].indexOf(targetStep) === -1) targetStep = 1;
+      var cand = getCurrentCandidate();
+      if (targetStep === 2 && cand && cand.projects && cand.projects.length > 0) {
+        syncStep2SlotsFromCandidateProjects(cand);
+      }
+      state.wizardStep = targetStep;
       state.activeView = "resume";
       state.resumeSubTab = "projects";
-      if (target === "profile") state.openProfileDrawer = true;
+      scheduleSaveDraft(false);
       renderAll();
-      setTimeout(function() {
-        var elId = target === "skills" ? "skillsAndExtrasCard" : "profileEditorCard";
-        var card = document.getElementById(elId);
-        if (card) {
-          if (card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "start" });
-          card.classList.add("flash-focus");
-          setTimeout(function() { card.classList.remove("flash-focus"); }, 1400);
-        }
-      }, 30);
+      if (typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0);
+    }
+
+    function clearWizardStepFields(stepNum) {
+      var cand = getCurrentCandidate();
+      if (!cand) return;
+      if (stepNum === 1) {
+        cand.profile.name = "";
+        cand.profile.school = "";
+        cand.profile.eduDetail = "";
+        cand.profile.phone = "";
+        cand.profile.email = "";
+        state.liveFocusTarget = { type: "profile", projId: "head", bulletIdx: -1, ts: Date.now() };
+        state.lastLiveEditLabel = "已清空第 ① 步基本信息，右侧白纸已同步";
+        markCandidateDirty(cand.id);
+        scheduleSaveDraft(true);
+        renderAll();
+        showToast("已清空第 ① 步姓名、学校与联系方式");
+      } else if (stepNum === 2) {
+        cand.projects = [];
+        var slotCnt = (state.genDraft && state.genDraft.expLevel === "single") ? 1 : 2;
+        var emptySlots = [];
+        for (var i = 0; i < slotCnt; i++) emptySlots.push(createEmptyStep2Slot());
+        state.genDraft.items = emptySlots;
+        state.liveFocusTarget = null;
+        state.lastLiveEditLabel = "已清空第 ② 步全部项目经历";
+        markCandidateDirty(cand.id);
+        scheduleSaveDraft(true);
+        renderAll();
+        showToast("已清空第 ② 步全部项目经历，右侧白纸已同步");
+      } else if (stepNum === 3) {
+        cand.profile.skillsLine = "";
+        cand.profile.publicationsText = "";
+        cand.profile.honorsText = "";
+        state.liveFocusTarget = { type: "profile", projId: "skillsLine", bulletIdx: -1, ts: Date.now() };
+        state.lastLiveEditLabel = "已清空第 ③ 步技能、论文与获奖栏";
+        markCandidateDirty(cand.id);
+        scheduleSaveDraft(true);
+        renderAll();
+        showToast("已清空第 ③ 步技能、论文与获奖内容");
+      }
+    }
+
+    function fillStep1SampleProfile() {
+      var cand = getCurrentCandidate();
+      if (!cand) return;
+      var tr = (state.genDraft && state.genDraft.track) || detectDefaultMentoringTrack(cand) || "sra";
+      var roleMap = {
+        sra: "推荐算法工程师",
+        llm: "大模型推理优化工程师",
+        agent: "大模型 Agent 与强化学习工程师"
+      };
+      var eduDetailMap = {
+        sra: "GPA 3.84/4.0（专业前 9%）｜研究方向：大规模序列推荐、多目标联合建模与在线服务延迟优化",
+        llm: "GPA 3.86/4.0（专业前 8%）｜研究方向：大模型低秩键值压缩、GPU 算子融合与分布式推理调度",
+        agent: "GPA 3.85/4.0（专业前 8%）｜研究方向：代码智能体 Agent Harness、容器沙箱评测与强化学习后训练"
+      };
+      cand.profile.name = "林一凡";
+      cand.profile.targetTitle = roleMap[tr] || "推荐算法工程师";
+      cand.profile.school = "电子科技大学 · 计算机科学与技术 硕士（2024.09 - 2027.06）";
+      cand.profile.eduDetail = eduDetailMap[tr] || eduDetailMap.sra;
+      cand.profile.phone = "139-8012-5536";
+      cand.profile.email = "linyifan.cs@std.uestc.edu.cn";
+      if (cand.id === "custom") state.userHasCustomDraft = true;
+      state.a4ViewMode = "highlight";
+      state.liveFocusTarget = { type: "profile", projId: "head", bulletIdx: -1, ts: Date.now() };
+      state.lastLiveEditLabel = "第 ① 步个人信息已同步至右侧白纸顶部";
+      markCandidateDirty(cand.id);
+      scheduleSaveDraft(true);
+      renderAll();
+      showToast("已填入示例抬头信息，右侧 A4 白纸已实时同步（可自由修改）");
+    }
+
+    function formatStep2SubClauseToBullet(rawStr, defaultPrefix) {
+      var s = String(rawStr || "").trim();
+      if (!s) return "";
+      var out = /^[^：:]{2,15}[：:]/.test(s) ? s : (defaultPrefix + s);
+      if (!/[。；;.!?！？]$/.test(out)) out += "。";
+      return out;
+    }
+
+    function syncStep2DraftToCandidateLive(focusIdx) {
+      var cand = getCurrentCandidate();
+      if (!cand) return;
+      var gd = state.genDraft || { track: "sra", expLevel: "multi", items: [] };
+      var expLevel = gd.expLevel || "multi";
+      if (expLevel === "zero") return;
+
+      var limit = expLevel === "single" ? 1 : (gd.items || []).length;
+      var visible = (gd.items || []).slice(0, limit);
+      var existingById = {};
+      (cand.projects || []).forEach(function(pr) {
+        existingById[pr.id] = pr;
+      });
+
+      var nextProjects = [];
+      var focusProjId = "";
+
+      visible.forEach(function(rawIt, idx) {
+        var it = normalizeStep2Slot(rawIt);
+        gd.items[idx] = it;
+        var hasAny = Boolean(
+          it.title.trim() ||
+          it.orgAndTime.trim() ||
+          it.bgPain.trim() ||
+          it.coreMethod.trim() ||
+          it.resultBound.trim()
+        );
+        if (!hasAny) return;
+
+        var bullets = [];
+        if (it.bgPain.trim()) bullets.push(formatStep2SubClauseToBullet(it.bgPain, "场景与基线痛点："));
+        if (it.coreMethod.trim()) bullets.push(formatStep2SubClauseToBullet(it.coreMethod, "核心算法与工程实现："));
+        if (it.resultBound.trim()) bullets.push(formatStep2SubClauseToBullet(it.resultBound, "实验收益与工程边界："));
+
+        var rawLines = [it.bgPain.trim(), it.coreMethod.trim(), it.resultBound.trim()].filter(Boolean);
+        var prevPr = existingById[it.projId];
+        var builtPr = normalizeProject({
+          id: it.projId,
+          title: it.title.trim() || ("项目经历 " + (idx + 1)),
+          orgAndTime: it.orgAndTime.trim() || "",
+          locked: prevPr ? Boolean(prevPr.locked) : false,
+          originalText: rawLines.join("\n"),
+          revisedBullets: bullets,
+          edits: prevPr && Array.isArray(prevPr.edits) ? prevPr.edits : [],
+          topicKeys: prevPr && Array.isArray(prevPr.topicKeys) ? prevPr.topicKeys : []
+        }, nextProjects.length);
+
+        nextProjects.push(builtPr);
+        if (idx === focusIdx) focusProjId = builtPr.id;
+      });
+
+      cand.projects = nextProjects;
+      if (cand.id === "custom" && nextProjects.length > 0) {
+        state.userHasCustomDraft = true;
+      }
+      if (state.a4ViewMode === "original") {
+        state.a4ViewMode = "highlight";
+        syncA4ViewModePillsDom();
+      }
+      state.liveFocusTarget = {
+        type: "project",
+        projId: focusProjId || ((nextProjects[0] && nextProjects[0].id) || ""),
+        bulletIdx: -1,
+        ts: Date.now()
+      };
+      state.lastLiveEditLabel = nextProjects.length > 0
+        ? ("第 ② 步已实时排版 " + nextProjects.length + " 段项目上纸")
+        : "右侧白纸项目区已同步清空";
+
+      var step2SubEl = document.getElementById("wizStep2SubText");
+      if (step2SubEl) {
+        step2SubEl.textContent = nextProjects.length > 0 ? ("✓ " + nextProjects.length + " 段") : "第 2 步";
+      }
+
+      markCandidateDirty(cand.id);
+      scheduleSaveDraft(false);
+      renderNavigation();
+      refreshA4PreviewOnly();
+    }
+
+    function updateStep2ProjectSubField(idx, field, val) {
+      if (!state.genDraft.items[idx]) {
+        state.genDraft.items[idx] = createEmptyStep2Slot();
+      }
+      state.genDraft.items[idx][field] = val;
+      syncStep2DraftToCandidateLive(idx);
+    }
+
+    function clearWizardProjectSlot(idx) {
+      state.genDraft.items[idx] = createEmptyStep2Slot();
+      syncStep2DraftToCandidateLive(idx);
+      renderResumeView();
+      showToast("已清空该项目段内容");
     }
 
     function getStandardSkillStackByTrack(track) {
@@ -7169,8 +7782,9 @@
     function fillStandardTrackSkills() {
       var cand = getCurrentCandidate();
       if (!cand) return;
-      var tr = detectDefaultMentoringTrack(cand);
+      var tr = (state.genDraft && state.genDraft.track) || detectDefaultMentoringTrack(cand);
       cand.profile.skillsLine = getStandardSkillStackByTrack(tr);
+      if (cand.id === "custom") state.userHasCustomDraft = true;
       state.a4ViewMode = "highlight";
       state.liveFocusTarget = { type: "profile", projId: "skillsLine", bulletIdx: -1, ts: Date.now() };
       state.lastLiveEditLabel = "已填入本方向标准双行分层技能栈";
@@ -7178,6 +7792,54 @@
       scheduleSaveDraft(true);
       renderAll();
       showToast("已填入双行分层技能栈（可按你的真实掌握程度增删）");
+    }
+
+    function appendQuickSkillChip(chipText) {
+      var cand = getCurrentCandidate();
+      if (!cand || !chipText) return;
+      var cur = String(cand.profile.skillsLine || "").trim();
+      if (cur.indexOf(chipText) !== -1) {
+        showToast("技能栏中已包含「" + chipText + "」");
+        return;
+      }
+      if (!cur) {
+        cand.profile.skillsLine = "核心技术栈：熟悉 " + chipText;
+      } else {
+        var lines = cur.split("\n");
+        var lastIdx = lines.length - 1;
+        lines[lastIdx] = lines[lastIdx].replace(/[。；;，,\s]+$/, "") + "、" + chipText;
+        cand.profile.skillsLine = lines.join("\n");
+      }
+      if (cand.id === "custom") state.userHasCustomDraft = true;
+      state.a4ViewMode = "highlight";
+      state.liveFocusTarget = { type: "profile", projId: "skillsLine", bulletIdx: -1, ts: Date.now() };
+      state.lastLiveEditLabel = "已追加技能标签：" + chipText;
+      markCandidateDirty(cand.id);
+      scheduleSaveDraft(false);
+      renderResumeView();
+    }
+
+    function fillSampleSingleOptional(kind) {
+      var cand = getCurrentCandidate();
+      if (!cand) return;
+      var tr = (state.genDraft && state.genDraft.track) || detectDefaultMentoringTrack(cand);
+      if (kind === "publications") {
+        cand.profile.publicationsText = (tr === "llm" || tr === "agent")
+          ? "[1] 一作, \"Prefix-Aware KV Cache Offloading for Multi-Turn Agent Serving\", ACL 2026 Findings（在投 / 开源代码 600+ Stars）"
+          : "[1] 一作, \"Hardware-Efficient Feature Mixing for Long-Sequence Recommendation\", KDD 2026 Workshop";
+        state.liveFocusTarget = { type: "profile", projId: "publicationsText", bulletIdx: -1, ts: Date.now() };
+        state.lastLiveEditLabel = "已填入论文与专利示例并渲染上纸";
+      } else {
+        cand.profile.honorsText = (tr === "llm" || tr === "agent")
+          ? "2025 全国大学生计算机系统能力大赛编译/推理赛道 一等奖 · 国家奖学金"
+          : "KDD Cup 2026 全球 Top 2%（银牌） · 字节跳动青训营优秀营员 · 国家奖学金";
+        state.liveFocusTarget = { type: "profile", projId: "honorsText", bulletIdx: -1, ts: Date.now() };
+        state.lastLiveEditLabel = "已填入竞赛获奖示例并渲染上纸";
+      }
+      if (cand.id === "custom") state.userHasCustomDraft = true;
+      markCandidateDirty(cand.id);
+      scheduleSaveDraft(true);
+      renderResumeView();
     }
 
     function setGeneratorTrack(track) {
@@ -7213,121 +7875,172 @@
       state.genDraft.expLevel = level;
       if (level === "multi" && state.genDraft.items.length < 2) {
         while (state.genDraft.items.length < 2) {
-          state.genDraft.items.push({ title: "", orgAndTime: "", summary: "" });
+          state.genDraft.items.push(createEmptyStep2Slot());
         }
+      }
+      if (level !== "zero") {
+        syncStep2DraftToCandidateLive(0);
       }
       renderResumeView();
     }
 
     function updateGeneratorItemField(idx, field, val) {
-      if (!state.genDraft.items[idx]) {
-        state.genDraft.items[idx] = { title: "", orgAndTime: "", summary: "" };
-      }
-      state.genDraft.items[idx][field] = val;
+      updateStep2ProjectSubField(idx, field, val);
     }
 
     function addGeneratorProjectSlot() {
       if (state.genDraft.items.length >= 4) return;
-      state.genDraft.items.push({ title: "", orgAndTime: "", summary: "" });
+      if (state.genDraft.expLevel === "single") state.genDraft.expLevel = "multi";
+      state.genDraft.items.push(createEmptyStep2Slot());
       renderResumeView();
     }
 
     function removeGeneratorProjectSlot(idx) {
-      if (state.genDraft.items.length <= 2) return;
+      if (!Array.isArray(state.genDraft.items) || state.genDraft.items.length <= 1) {
+        state.genDraft.items = [createEmptyStep2Slot()];
+        syncStep2DraftToCandidateLive(0);
+        renderAll();
+        showToast("已删除并清空最后一段项目");
+        return;
+      }
       state.genDraft.items.splice(idx, 1);
-      renderResumeView();
+      syncStep2DraftToCandidateLive(0);
+      renderAll();
+      showToast("已删除该项目段，右侧白纸已同步重排");
     }
 
-    function fillGeneratorSampleBriefs() {
+    function fillStep2SampleProjects() {
       var tr = (state.genDraft && state.genDraft.track) || "sra";
       var lv = (state.genDraft && state.genDraft.expLevel) || "multi";
-      var cand = getCurrentCandidate();
-      if (cand && cand.id === "custom") {
-        if (!cand.profile.name) cand.profile.name = "林一凡";
-        if (!cand.profile.school) cand.profile.school = "电子科技大学 · 计算机科学与技术 硕士（2024.09 - 2027.06）";
-        if (!cand.profile.eduDetail) cand.profile.eduDetail = "GPA 3.84/4.0（专业前 9%）｜主修机器学习、深度学习系统与大规模分布式计算";
-        if (!cand.profile.phone) cand.profile.phone = "139-8012-5536";
-        if (!cand.profile.email) cand.profile.email = "linyifan.cs@std.uestc.edu.cn";
-      }
 
       if (lv === "single") {
         var singleSamples = {
           sra: [{
             title: "基于 MovieLens 数据集的推荐协同过滤与 MLP 排序课程实验",
             orgAndTime: "研究生机器学习课程大作业 · 个人完成｜2025.10 - 2025.12",
-            summary: "在公开 MovieLens-1M 数据集上按时间切分复现了 ItemCF 召回与双层 MLP 排序模型，对比了不同嵌入维度的离线 AUC 与 LogLoss 表现。"
+            bgPain: "在公开 MovieLens-1M 数据集上按时间戳顺序切分训练与测试集，排查随机切分引起的未来交互穿越问题",
+            coreMethod: "复现 ItemCF 协同召回与双层 MLP 精排模型，对比不同 Embedding 维度与负采样比例对排序性能的影响",
+            resultBound: "固定测试集上双层 MLP 较基础协同过滤离线 AUC 提升 +0.018，整理了完整超参消融实验记录"
           }],
           llm: [{
             title: "基于 HuggingFace 与 vLLM 的 7B 模型本地量化部署实验",
             orgAndTime: "研究生深度学习系统课程实验 · 个人完成｜2025.10 - 2025.12",
-            summary: "在单张消费级显卡上对比了原生 PyTorch 与 vLLM 部署 Qwen-7B 的生成吞吐速度，测试了 INT4 权重量化前后的显存占用变化。"
+            bgPain: "针对单张 24GB 显卡部署 7B 模型在多并发长文本请求下原生 PyTorch 显存溢出与解码吞吐偏低问题",
+            coreMethod: "迁移至 vLLM PagedAttention 连续批处理引擎，并对比 FP16 与 AWQ INT4 权重量化在固定评测集上的开销",
+            resultBound: "权重显存占用降低约 58%，8 并发请求下平均生成吞吐提升 2.3 倍，记录了首字延迟 TTFT 与掉点边界"
           }],
           agent: [{
             title: "基于检索增强与函数调用的课程知识库问答小助手",
             orgAndTime: "自然语言处理课程项目 · 个人完成｜2025.10 - 2025.12",
-            summary: "用开源向量库切分课程讲义 PDF 并接入大模型 Function Calling 工具查询接口，支持多轮追问与引用出处展示。"
+            bgPain: "针对课程讲义长 PDF 直接塞入上下文易超窗且纯文本问答缺乏页码出处核验的问题",
+            coreMethod: "按章节语义切分构建向量检索索引，并封装 Function Calling 检索与页码引用工具支持多轮追问",
+            resultBound: "在自建 80 题课程评测集上答案准确率较纯大模型直答提升 21%，单轮平均响应耗时 1.8s"
           }]
         };
-        state.genDraft.items = cloneDeep(singleSamples[tr] || singleSamples.sra);
+        state.genDraft.items = (singleSamples[tr] || singleSamples.sra).map(normalizeStep2Slot);
       } else {
         var multiSamples = {
           sra: [
             {
               title: "短视频信息流精排特征交叉与用户长序列优化",
               orgAndTime: "某互联网平台 · 推荐算法实习生｜2026.03 - 2026.07",
-              summary: "将精排交叉网络由 DCN-v2 升级为 RankMixer 并基于 TWIN 引入用户近 5000 条行为长序列，离线 GAUC 提升 0.22%，线上观看时长正向且 P95 耗时控制在 18ms 内。"
+              bgPain: "日均百亿请求精排链路中，原 DCN-v2 交叉层访存碎片化（MFU 仅 17%），且百级短序列易遗忘用户长周期兴趣",
+              coreMethod: "将交叉层升级为无参数 Token Mixing 的 RankMixer，并基于 TWIN 同构双阶段检索将有效历史序列扩至 5000 条",
+              resultBound: "同参数单变量消融离线 GAUC 提升 +0.22%，线上人均有效观看时长 +0.74%，近线缓存配合下 P95 耗时控制在 18ms 内"
             },
             {
               title: "电商点击与下单转化多目标联合建模及概率校准",
               orgAndTime: "实验室校企合作课题 · 核心研发｜2025.09 - 2026.01",
-              summary: "针对多任务梯度跷跷板引入双层 PLE 与对数空间 ESMM，并对 1:5 负采样做 Log-Odds 先验概率校准，把转化 PCOC 从 1.31 拉回 1.01，下单 GAUC 提升 0.18%。"
+              bgPain: "点击与转化联合训练存在严重梯度跷跷板现象，且 1:5 负采样导致线上转化预估概率整体虚高（PCOC 达 1.31）",
+              coreMethod: "引入双层 PLE 分离任务专属与共享专家，结合对数空间概率相乘的 ESMM 全空间建模，并实施 Log-Odds 先验修正与保序回归",
+              resultBound: "转化离线 GAUC 提升 +0.18%，线上 PCOC 从 1.31 拉回 1.01，大促流量高峰下广告主预算消耗平稳度显著改善"
             },
             {
               title: "新闻推荐冷启动双塔向量召回竞赛项目",
               orgAndTime: "大数据算法竞赛 · 队长（Top 3%）｜2025.04 - 2025.07",
-              summary: "融合新闻文本编码与协同表征训练双塔召回，加入 logQ 批内采样纠偏与粗排半困难负样本混训，结合 Faiss 索引压测使冷启动 Recall@100 提升 3.7%。"
+              bgPain: "新发布资讯缺乏早期协同点击信号导致双塔召回偏向热门老物料，纯批内随机负样本在粗排阶段区分度不足",
+              coreMethod: "融合新闻标题内容表征与协同 ID 训练双塔召回，引入 logQ 采样概率纠偏并按 3:1 混入粗排曝光未点击半困难负样本",
+              resultBound: "结合 Faiss HNSW（efSearch=64）压测，新物料冷启动 Recall@100 提升 +3.7%，单机检索 P99 耗时稳定在 4.5ms"
             }
           ],
           llm: [
             {
               title: "长上下文大模型 MLA 低秩键值压缩与矩阵吸收推理优化",
               orgAndTime: "某 AI 基础架构团队 · 系统算法实习生｜2026.03 - 2026.07",
-              summary: "部署 MLA 架构模型（每层单 Token 缓存 512 潜向量加 64 解耦 RoPE 共 576 维），Decode 阶段将上投影矩阵吸收进查询与输出层，32K 并发提升 2.5 倍，单步 P95 降至 28ms。"
+              bgPain: "60 层大模型在 32K 长上下文并发服务下 GQA KV 缓存占满 HBM 显存，Decode 阶段频繁搬运键值引发严重带宽瓶颈",
+              coreMethod: "部署 MLA 低秩键值压缩（每层单 Token 缓存 512 维潜向量 + 64 维共享解耦 RoPE 共 576 维），Decode 将上投影吸收进查询与输出权重",
+              resultBound: "较 GQA-8 节省 71.9% KV 显存，单机 32K 最大并发提升 2.5 倍，单步 Decode P95 耗时由 49ms 压降至 28ms"
             },
             {
               title: "基于 vLLM PagedAttention 的长文档多租户问答服务调优",
               orgAndTime: "云计算推理平台实习 · 研发实习生｜2025.09 - 2026.02",
-              summary: "启用 Block=16 分页显存、Prefix Cache 与网关一致性哈希前缀路由使文档缓存命中率达 67%，开启单步 2048 分块预填充将 Decode P95 从 89ms 压至 33ms。"
+              bgPain: "多租户长文档问答中无状态轮询路由打散公共前缀，且突发 16K 长输入预填充抢占算力导致同批流式解码严重卡顿",
+              coreMethod: "基于 vLLM 启用 Block=16 分页显存与网关前缀一致性哈希路由，并开启单步 2048 Token 预算的分块预填充（Chunked Prefill）",
+              resultBound: "显存碎片率压至 3.8%，公共文档 Prefix Cache 命中率达 67%，混跑负载下 Decode P95 尾延迟从 89ms 降至 33ms"
             },
             {
               title: "基于 Triton 的稀疏 MoE 分组矩阵乘与 FP8 量化算子融合",
               orgAndTime: "高性能计算实验室课题 · 核心作者｜2025.03 - 2025.08",
-              summary: "使用 Triton 编写融合路由重排与 Grouped-GEMM 算子并引入 Per-token 激活配 128×128 块级权重 FP8 量化，Batch=32 下 MoE 层耗时降低 35%，基准掉点 <0.2%。"
+              bgPain: "稀疏 MoE 模型逐专家发起零散小 GEMM 导致内核启动开销高企，异常激活离群值使粗粒度权重量化精度显著退化",
+              coreMethod: "用 Triton 编写融合路由重排与 Grouped-GEMM 内核，引入 Per-token 动态激活缩放配 128×128 块级权重 FP8 量化方案",
+              resultBound: "Batch=32 下 MoE 层端到端延迟降低 35%，算力利用率显著提升，主流推理评测集精度掉点严格控制在 0.2% 以内"
             }
           ],
           agent: [
             {
               title: "代码修复智能体 Agent Harness 前缀缓存治理与 MCP 沙箱",
               orgAndTime: "某 AI Lab · Agent 架构实习生｜2026.03 - 2026.07",
-              summary: "清除系统提示动态时间戳并固定 MCP 工具顺序改为只追加历史，Prefix Cache 命中率从 22% 升至 86%；封装禁外网容器与长日志首尾截断，SWE-bench 200 题 pass^3 达 38.5%。"
+              bgPain: "多轮代码修复智能体在系统提示嵌入秒级动态时间戳且每轮滑窗改写开头，导致 Prefix Cache 命中率仅 22%、推理成本高昂",
+              coreMethod: "剥离动态时间戳并按字典序固定 MCP 工具定义改为只追加历史，接入禁外网容器沙箱并对超长测试日志做首尾保留截断",
+              resultBound: "前缀缓存命中率跃升至 86%，单轮 TTFT 降低 54%，在 SWE-bench Verified 200 题集上 pass@1 达 51.0%、pass^3 达 38.5%"
             },
             {
               title: "14B 多步工具调用模型 GRPO / GDPO 强化学习后训练防刷分",
               orgAndTime: "后训练对齐课题组 · 算法实习生｜2025.10 - 2026.02",
-              summary: "基于 vLLM 与沙箱搭 G=8 异步 GRPO 后训练省显存 38%，严格掩码环境返回 Token 并用 GDPO 分维标准化配单测通过门控消除弃答刷分，pass@1 从 34.0% 升至 41.2%。"
+              bgPain: "多轮工具调用 RL 训练中 Critic 显存开销大，且将格式分、单测通过分与步数惩罚直接相加导致模型学会提前弃答刷分",
+              coreMethod: "基于 vLLM 与容器沙箱搭建 G=8 异步 GRPO 管线并严格掩码环境返回 Token，改用 GDPO 分维组内标准化配单测通过硬门控",
+              resultBound: "训练显存峰值节省 38%，彻底消除提前弃答现象，仓库级缺陷修复评测 pass@1 从 34.0% 稳步提升至 41.2%"
             },
             {
               title: "仓库级 AST 语法树混合检索 MCP 服务与离线轨迹回放器",
               orgAndTime: "智能体开源基础设施项目 · 核心贡献者｜2025.03 - 2025.08",
-              summary: "基于 Tree-sitter 构建 AST 符号引用图与 HNSW 向量做倒数秩融合（RRF），50 万行代码库 Top-10 缺陷定位召回率提升 14.2%，查询 P95 36ms。"
+              bgPain: "50 万行级代码库中纯文本切块向量检索经常切断跨文件函数调用链，导致智能体反复盲搜消耗大量无效轮次",
+              coreMethod: "基于 Tree-sitter 解析 AST 符号定义与跨文件调用图，与 HNSW 代码块稠密向量检索执行倒数秩融合（RRF）并封装为 MCP 服务",
+              resultBound: "Top-10 缺陷关联函数召回率较纯向量检索提升 +14.2%，智能体平均探索轮次减少 2.4 轮，检索 P95 耗时 36ms"
             }
           ]
         };
-        state.genDraft.items = cloneDeep(multiSamples[tr] || multiSamples.sra);
+        state.genDraft.items = (multiSamples[tr] || multiSamples.sra).map(normalizeStep2Slot);
       }
-      renderTopbar();
+
+      syncStep2DraftToCandidateLive(0);
       renderResumeView();
-      showToast("已填入本方向一句话经历草稿，点右下角「✨ 一键生成一页纸初稿」即可直接成稿");
+      showToast("已填入本方向分块项目示例，右侧 A4 白纸已实时排版（可逐项替换为你的经历）");
+    }
+
+    function fillGeneratorSampleBriefs() {
+      fillStep1SampleProfile();
+      fillStep2SampleProjects();
+    }
+
+    function previewZeroBaseBlueprintLive() {
+      var cand = getCurrentCandidate();
+      if (!cand) return;
+      var tr = (state.genDraft && state.genDraft.track) || detectDefaultMentoringTrack(cand) || "sra";
+      cand.projects = buildMentoringSampleProjects(tr).map(function(bp, i) {
+        return normalizeProject(bp, i);
+      });
+      if (!cand.profile.skillsLine || !cand.profile.skillsLine.trim()) {
+        cand.profile.skillsLine = getStandardSkillStackByTrack(tr);
+      }
+      if (cand.id === "custom") state.userHasCustomDraft = true;
+      state.a4ViewMode = "highlight";
+      state.liveFocusTarget = { type: "project", projId: (cand.projects[0] && cand.projects[0].id) || "", bulletIdx: -1, ts: Date.now() };
+      state.lastLiveEditLabel = "已在右侧白纸载入 2v1 陪跑课题参考样板";
+      markCandidateDirty(cand.id);
+      scheduleSaveDraft(true);
+      renderAll();
+      showToast("已在右侧 A4 白纸载入本方向课题参考样板，点「下一步」即可进入精修与考点");
     }
 
     function expandOneLineSummaryToStructuredProject(rawItem, idx, track) {
@@ -7410,11 +8123,14 @@
       var tpl = tplPool[idx % tplPool.length];
       var userTitle = (rawItem && rawItem.title || "").trim();
       var userOrg = (rawItem && rawItem.orgAndTime || "").trim();
-      var userSum = (rawItem && rawItem.summary || "").trim();
+      var combinedRaw = [rawItem && rawItem.bgPain, rawItem && rawItem.coreMethod, rawItem && rawItem.resultBound, rawItem && rawItem.summary]
+        .map(function(x) { return String(x || "").trim(); })
+        .filter(Boolean)
+        .join("；");
 
-      if (!userSum && !userTitle) {
-        var tplProj = normalizeProject({
-          id: "gen_proj_" + (idx + 1) + "_" + Date.now().toString(36),
+      if (!combinedRaw && !userTitle) {
+        return normalizeProject({
+          id: (rawItem && rawItem.projId) || ("gen_proj_" + (idx + 1) + "_" + Date.now().toString(36)),
           title: tpl.title,
           orgAndTime: tpl.org,
           locked: false,
@@ -7430,57 +8146,44 @@
           ],
           topicKeys: tpl.topics.slice()
         }, idx);
-        return tplProj;
       }
 
-      // 用户填写了自己的标题或一句话梗概：智能拆解扩写为 3 条双行四要素要点并跑本地规则诊断
-      var cleanSum = userSum.replace(/[。；;\s]+$/, "");
-      var clauses = cleanSum ? cleanSum.split(/[；;。]|，(?=离线|线上|结合|通过|并|使|在\s*\d|单步|SWE|Recall|GAUC|PCOC|pass)/).map(function(s) { return s.trim(); }).filter(Boolean) : [];
       var titleFinal = userTitle || tpl.title;
       var orgFinal = userOrg || "项目 / 实习经历｜2025.09 - 2026.06";
-
-      var b1, b2, b3;
-      if (clauses.length >= 3) {
-        var c0 = clauses[0];
-        var c1 = clauses[1];
-        var c2 = clauses.slice(2).join("，");
-        b1 = (/^[^：:]{2,12}[：:]/.test(c0) ? c0 : ("场景与核心改造：围绕「" + titleFinal.slice(0, 16) + "」链路，" + c0 + (c0.length < 44 ? "，解决原有基线在表达或资源效率上的瓶颈" : ""))) + "。";
-        b2 = (/^[^：:]{2,12}[：:]/.test(c1) ? c1 : ("工程方案与协同：" + c1 + (c1.length < 48 ? "，保持训练与线上推理口径严格一致以保障单变量增益可复现" : ""))) + "。";
-        b3 = (/^[^：:]{2,12}[：:]/.test(c2) ? c2 : ("消融评估与线上边界：固定骨干参数开展单变量对照消融，" + c2 + (c2.length < 46 ? "，压测尾延迟与显存均在预算内" : ""))) + "。";
-      } else if (clauses.length === 2) {
-        b1 = "场景与基线痛点：围绕「" + titleFinal.slice(0, 20) + "」业务场景，针对原有基线在表达能力、采样偏置或线上延迟/显存上的瓶颈开展迭代优化。";
-        b2 = (/^[^：:]{2,12}[：:]/.test(clauses[0]) ? clauses[0] : ("核心算法与架构方案：" + clauses[0] + (clauses[0].length < 48 ? "，对齐离线训练与线上服务特征处理口径" : ""))) + "。";
-        b3 = (/^[^：:]{2,12}[：:]/.test(clauses[1]) ? clauses[1] : ("消融收益与工程边界：" + clauses[1])) + "（建议核实固定测试集口径与 P95 耗时/显存开销）。";
-      } else {
-        var coreSentence = clauses[0] || titleFinal;
-        b1 = "场景与基线痛点：围绕「" + titleFinal.slice(0, 20) + "」核心链路，定位原有基线方案的效果瓶颈与线上延迟/显存资源约束。";
-        b2 = "核心算法与工程实现：" + coreSentence + (coreSentence.length < 48 ? "，并梳理关键模块的设计折中与训练稳定性保障策略" : "") + "。";
-        b3 = "单变量消融与线上边界：固定骨干参数开展单变量离线消融，明确核心指标独立增益，并压测在线 P95 耗时或显存边界（请填入你的真实实验数字）。";
-      }
+      var b1 = (rawItem && rawItem.bgPain && rawItem.bgPain.trim())
+        ? formatStep2SubClauseToBullet(rawItem.bgPain, "场景与基线痛点：")
+        : ("场景与基线痛点：围绕「" + titleFinal.slice(0, 20) + "」核心链路，定位原有基线在模型表达、采样偏置或线上延迟/显存上的关键瓶颈。");
+      var rawMethod = (rawItem && rawItem.coreMethod && rawItem.coreMethod.trim()) || combinedRaw || titleFinal;
+      var b2 = formatStep2SubClauseToBullet(
+        rawMethod + (rawMethod.length < 36 ? "，并严格对齐离线训练与线上推理特征及评估口径" : ""),
+        "核心算法与工程实现："
+      );
+      var b3 = (rawItem && rawItem.resultBound && rawItem.resultBound.trim())
+        ? formatStep2SubClauseToBullet(rawItem.resultBound, "实验收益与工程边界：")
+        : "单变量消融与线上边界：固定骨干参数开展单变量离线消融验证核心指标增益，并压测在线 P95 耗时或显存边界（请填入真实实验数值）。";
 
       var genPr = normalizeProject({
-        id: "gen_proj_" + (idx + 1) + "_" + Date.now().toString(36),
+        id: (rawItem && rawItem.projId) || ("gen_proj_" + (idx + 1) + "_" + Date.now().toString(36)),
         title: titleFinal,
         orgAndTime: orgFinal,
         locked: false,
-        originalText: userSum || titleFinal,
+        originalText: combinedRaw || titleFinal,
         revisedBullets: [b1, b2, b3]
       }, idx);
 
       runLocalProjectDiagnosis(genPr);
-      // 确保保留扩写后的 3 条结构化要点（同时吸收 runLocalProjectDiagnosis 识别到的专业修正如 MLA 576维/前缀缓存）
-      var diagText = (genPr.revisedBullets || []).join("\n");
-      if (/576\s*维/.test(diagText) && !/576/.test(b2)) {
+      var diagJoined = (genPr.revisedBullets || []).join("\n");
+      if (/576\s*维/.test(diagJoined) && !/576/.test(b2)) {
         b2 = b2.replace(/512\s*维/, "512 维低秩潜向量 + 64 维共享解耦旋转位置键（共 576 维）");
       }
       genPr.revisedBullets = [b1, b2, b3];
       if (!genPr.edits || genPr.edits.length === 0) {
         genPr.edits = [
           {
-            before: userSum || titleFinal,
-            diagnosis: "原始一句话梗概偏口语概括，缺少场景基线痛点、核心方法拆解与单变量消融/延迟边界三段式层次。",
+            before: rawMethod,
+            diagnosis: "分步草稿语句偏简略，建议补全单变量对照前提、核心工程折中细节与固定评估集/耗时边界。",
             after: b2,
-            explanation: "已自动扩写为 3 条双行一页纸要点，并关联对应 Prism 课件考点供下一步深挖。"
+            explanation: "已按工业界一页纸规范润色，可点击右侧按钮在白纸上实时切换原句与精修句对比。"
           }
         ];
       }
@@ -7490,111 +8193,119 @@
       return genPr;
     }
 
-    function generateDraftResumeFromScratch() {
+    function enrichExistingStep2ProjectsForStep4(cand, track) {
+      var fallbackTopicsMap = {
+        sra: ["DIN", "RankMixer", "GAUC", "P95", "消融实验"],
+        llm: ["MLA", "KV 缓存", "vLLM", "P95", "消融实验"],
+        agent: ["Agent Harness", "Prefix Cache", "MCP 沙箱", "pass@k", "消融实验"]
+      };
+      (cand.projects || []).forEach(function(pr) {
+        var savedBullets = (pr.revisedBullets || []).filter(Boolean).slice();
+        var origRaw = (pr.originalText || savedBullets.join("\n")).trim();
+        runLocalProjectDiagnosis(pr);
+        // 保留用户在第 ② 步分段填写的完整要点，同时吸收规则诊断生成的三步修改建议与考点映射
+        if (savedBullets.length >= 2 && (!pr.edits || pr.edits.length === 0)) {
+          pr.revisedBullets = savedBullets;
+        } else if (savedBullets.length === 1) {
+          var singleCore = savedBullets[0].replace(/^[^：:]{2,15}[：:]/, "").replace(/[。]+$/, "");
+          var expanded = "核心算法与工程实现：" + singleCore + (singleCore.length < 42 ? "，并保持离线评估与在线服务推理口径一致以验证单变量独立收益。" : "。");
+          pr.revisedBullets = [
+            "场景与基线痛点：围绕「" + (pr.title || "核心项目").slice(0, 18) + "」链路，排查原有基线在效果指标与延迟/显存资源上的主要瓶颈。",
+            expanded,
+            "单变量消融与线上边界：固定同资源基线开展单变量对照实验，核实核心指标增益与在线 P95 耗时 / 显存占用边界。"
+          ];
+          pr.edits = [
+            {
+              before: origRaw || singleCore,
+              diagnosis: "单条简述偏单薄，已为你补齐「基线痛点 → 核心工程做法 → 消融与延迟边界」三段式结构。",
+              after: expanded,
+              explanation: "可随时点击按钮切换回原句对比整页 A4 饱满度变化。"
+            }
+          ];
+        }
+        if (!pr.edits || pr.edits.length === 0) {
+          var targetBullet = pr.revisedBullets[1] || pr.revisedBullets[0] || "";
+          var rawBefore = (origRaw.split("\n")[1] || origRaw.split("\n")[0] || targetBullet).replace(/^[^：:]{2,15}[：:]/, "");
+          var refinedAfter = targetBullet.indexOf("单变量") === -1 && targetBullet.length < 62
+            ? (targetBullet.replace(/[。；;]+$/, "") + "（经固定评估集单变量消融与线上耗时边界核验）。")
+            : targetBullet;
+          pr.edits = [
+            {
+              before: rawBefore,
+              diagnosis: "建议核对本段核心做法是否交代清楚同参数对照前提与线上延迟/显存开销边界，避免二面被追问实验严谨性。",
+              after: refinedAfter,
+              explanation: "点击按钮可在右侧 A4 白纸上实时切换原句与精修句对比。"
+            }
+          ];
+        }
+        if (!pr.topicKeys || pr.topicKeys.length === 0) {
+          pr.topicKeys = (fallbackTopicsMap[track] || fallbackTopicsMap.sra).slice();
+        }
+      });
+    }
+
+    function finishWizardToSmartRefine() {
+      var cand = getCurrentCandidate();
+      if (!cand) return;
       var gd = state.genDraft || { track: "sra", expLevel: "multi", items: [] };
-      var tr = gd.track || "sra";
+      var tr = gd.track || detectDefaultMentoringTrack(cand) || "sra";
       var lv = gd.expLevel || "multi";
 
-      var currentCand = getCurrentCandidate();
-      var customCand = cloneDeep(state.candidates.custom || FALLBACK_WORKBENCH_DATA.candidates.custom);
-      if (currentCand && currentCand.id === "custom") {
-        customCand.profile = cloneDeep(currentCand.profile);
-      } else if (currentCand) {
-        // 若用户在看示例时打开“重新生成”，保留其刚改动过的字段或使用干净槽位
-        customCand.profile.name = customCand.profile.name || "";
+      if (cand.projects.length === 0) {
+        syncStep2DraftToCandidateLive(0);
       }
 
-      var roleDefaultMap = {
-        sra: "推荐算法工程师",
-        llm: "大模型推理优化工程师",
-        agent: "大模型 Agent 与强化学习工程师"
-      };
-      var jdDefaultMap = { sra: "sra_rank", llm: "llm_infra", agent: "agent_eng" };
-      if (getTargetJds()[jdDefaultMap[tr]]) {
-        customCand.selectedJdId = jdDefaultMap[tr];
-      }
-
-      var hadBlankName = !(customCand.profile.name && customCand.profile.name.trim());
-      if (hadBlankName) customCand.profile.name = "你的姓名";
-      if (!customCand.profile.targetTitle || !customCand.profile.targetTitle.trim()) {
-        customCand.profile.targetTitle = roleDefaultMap[tr];
-      }
-      if (!customCand.profile.school || !customCand.profile.school.trim()) {
-        customCand.profile.school = "重点高校 · 计算机相关专业 硕士（2024.09 - 2027.06）";
-      }
-      if (!customCand.profile.skillsLine || !customCand.profile.skillsLine.trim()) {
-        customCand.profile.skillsLine = getStandardSkillStackByTrack(tr);
-      }
-
-      if (lv === "zero") {
-        var sampleBlueprints = buildMentoringSampleProjects(tr).map(function(bp, i) {
-          return normalizeProject(bp, i);
-        });
-        customCand.projects = sampleBlueprints;
-      } else if (lv === "single") {
-        var it0 = (gd.items && gd.items[0]) || { title: "", orgAndTime: "", summary: "" };
-        var singleTitle = (it0.title || "").trim() || (tr === "sra" ? "基于公开数据集的推荐排序基线复现课程实验" : (tr === "llm" ? "基于开源框架的 7B 大模型本地推理部署实验" : "基于向量检索与工具调用的课程问答助手实验"));
-        var singleOrg = (it0.orgAndTime || "").trim() || "研究生课程综合实验 · 个人完成｜2025.10 - 2025.12";
-        var singleSum = (it0.summary || "").trim() || "在公开数据集/本地环境完成了基线复现、参数对比实验与评估指标记录。";
-        var singleProj = normalizeProject({
-          id: "gen_single_" + Date.now().toString(36),
-          title: singleTitle,
-          orgAndTime: singleOrg,
-          locked: false,
-          originalText: singleSum,
-          revisedBullets: [
-            "基线复现与实验设置：" + singleSum.replace(/[。]+$/, "") + "。",
-            "参数对照与指标评估：固定训练与测试集切分口径，开展核心超参单变量对比实验并记录离线评估指标与资源占用开销。"
-          ],
-          edits: [
-            {
-              before: singleSum,
-              diagnosis: "单段课堂实验已为你规范化排版，但整份简历仅 1 段经历难以通过算法岗初筛，建议结合下方跃维 2v1 陪跑扩充 1~2 段工业级项目。",
-              after: "基线复现与实验设置：" + singleSum.replace(/[。]+$/, "") + "。",
-              explanation: "先如实写清现有课堂实验，再通过硬核实战课题填满下半页。"
-            }
-          ],
-          topicKeys: tr === "llm" ? ["KV 缓存", "vLLM", "消融实验"] : (tr === "agent" ? ["Agent Harness", "Prefix Cache", "消融实验"] : ["AUC", "GAUC", "消融实验"])
-        }, 0);
-        runLocalProjectDiagnosis(singleProj);
-        if (singleProj.revisedBullets.length < 2) {
-          singleProj.revisedBullets.push("参数对照与指标评估：固定评估切分口径开展单变量对比实验，记录核心指标变化与运行耗时开销。");
+      var generatedFromTemplate = false;
+      if (cand.projects.length === 0) {
+        if (lv === "zero") {
+          cand.projects = buildMentoringSampleProjects(tr).map(function(bp, i) {
+            return normalizeProject(bp, i);
+          });
+        } else {
+          var cnt = lv === "single" ? 1 : 2;
+          var built = [];
+          for (var k = 0; k < cnt; k++) {
+            built.push(expandOneLineSummaryToStructuredProject(gd.items[k], k, tr));
+          }
+          cand.projects = built;
+          generatedFromTemplate = true;
         }
-        customCand.projects = [singleProj];
       } else {
-        var countToGen = Math.max(2, (gd.items || []).length);
-        var builtList = [];
-        for (var k = 0; k < countToGen; k++) {
-          builtList.push(expandOneLineSummaryToStructuredProject(gd.items[k], k, tr));
-        }
-        customCand.projects = builtList;
+        enrichExistingStep2ProjectsForStep4(cand, tr);
       }
 
-      state.candidates.custom = normalizeCandidate(customCand, "custom");
-      state.currentCandidateId = "custom";
-      state.userHasCustomDraft = true;
-      state.openStarterDrawer = false;
-      state.openProfileDrawer = hadBlankName; // 若未填真实姓名则展开顶部抬头方便顺手替换
+      syncStep2SlotsFromCandidateProjects(cand);
+      if (cand.id === "custom") state.userHasCustomDraft = true;
+      state.wizardStep = 4;
+      state.showQuickUploadDrawer = false;
       state.activeView = "resume";
       state.resumeSubTab = "projects";
       state.a4ViewMode = "highlight";
       state.liveFocusTarget = {
         type: "project",
-        projId: (state.candidates.custom.projects[0] && state.candidates.custom.projects[0].id) || "",
+        projId: (cand.projects[0] && cand.projects[0].id) || "",
         bulletIdx: -1,
         ts: Date.now()
       };
-      state.lastLiveEditLabel = "已生成一页纸初稿并同步右侧 A4 白纸";
-      markCandidateDirty("custom");
+      state.lastLiveEditLabel = "已进入第 ④ 步：AI 三步诊断与 Prism 课件知识精修";
+      markCandidateDirty(cand.id);
       syncUrlParams();
       scheduleSaveDraft(true);
       renderAll();
       if (typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0);
       showToast(
-        lv === "zero"
-          ? "已生成目标方向一页纸参考稿，可实时查看加入 2v1 陪跑课题后的整页标准"
-          : ("已为你生成 " + state.candidates.custom.projects.length + " 段结构化项目初稿，已开启 AI 与课件智能精修")
+        generatedFromTemplate
+          ? "第 ② 步未填项目，已按所选方向生成可编辑初稿骨架并开启 AI 诊断"
+          : ("✓ 已生成 " + cand.projects.length + " 段项目的 AI 三步修改诊断与 Prism 课件关联考点")
       );
+    }
+
+    function generateTemplateProjectsForStep4() {
+      finishWizardToSmartRefine();
+    }
+
+    function generateDraftResumeFromScratch() {
+      finishWizardToSmartRefine();
     }
 
     /* 阶段 2「选岗与 JD 对标」内置岗位池筛选与原地对标控制器 */
@@ -7892,7 +8603,18 @@
 
     function removeProjectBullet(projId, bIdx) {
       var pr = findProjectInCurrentCandidate(projId);
-      if (!pr || pr.revisedBullets.length <= 1) return;
+      if (!pr || !Array.isArray(pr.revisedBullets)) return;
+      if (pr.revisedBullets.length <= 1) {
+        pr.revisedBullets[0] = "";
+        state.liveFocusTarget = { type: "project", projId: projId, bulletIdx: -1, ts: Date.now() };
+        state.lastLiveEditLabel = "已清空本条句子";
+        markCandidateDirty();
+        scheduleSaveDraft(false);
+        renderResumeView();
+        renderNavigation();
+        showToast("已清空该句文本（也可点右上角「🗑️ 删除」移除整段项目）");
+        return;
+      }
       pr.revisedBullets.splice(bIdx, 1);
       state.liveFocusTarget = { type: "project", projId: projId, bulletIdx: -1, ts: Date.now() };
       state.lastLiveEditLabel = "已删减句子并实时重算整页篇幅";
@@ -8000,8 +8722,10 @@
         ]
       }, idx - 1);
       cand.projects.push(newProj);
+      syncStep2SlotsFromCandidateProjects(cand);
       state.openOriginalMap[makeProjScopeKey(newProj.id)] = true;
       state.resumeSubTab = "projects";
+      state.wizardStep = 4;
       state._userForcedProjectsTab = true;
       state.a4ViewMode = "highlight";
       state.liveFocusTarget = { type: "project", projId: newProj.id, bulletIdx: -1, ts: Date.now() };
@@ -8014,12 +8738,31 @@
 
     function deleteProjectCard(projId) {
       var cand = getCurrentCandidate();
-      if (cand.projects.length <= 1) return;
-      cand.projects = cand.projects.filter(function(p) { return p.id !== projId; });
-      markCandidateDirty();
+      if (!cand || !Array.isArray(cand.projects)) return;
+      var removedTitle = "";
+      cand.projects = cand.projects.filter(function(p) {
+        if (p.id === projId) {
+          removedTitle = p.title || "";
+          return false;
+        }
+        return true;
+      });
+      if (cand.projects.length > 0) {
+        syncStep2SlotsFromCandidateProjects(cand);
+      } else {
+        state.genDraft.items = [createEmptyStep2Slot()];
+        state.wizardStep = 2;
+      }
+      state.liveFocusTarget = null;
+      state.lastLiveEditLabel = cand.projects.length === 0 ? "已删除全部项目段，右侧白纸已同步清空" : "已删除该项目段并实时重排白纸";
+      markCandidateDirty(cand.id);
       scheduleSaveDraft(true);
       renderAll();
-      showToast("已删除该项目段");
+      showToast(
+        cand.projects.length === 0
+          ? "已删除最后一段项目，回到第 ② 步可重新添加（或点顶部「🗑️ 清空从 0 开始」）"
+          : ("已删除「" + (removedTitle || "该项目段") + "」")
+      );
     }
 
     function toggleProjectOriginalBox(projId) {
@@ -8763,6 +9506,9 @@
 
     function focusProjectFromPaper(projId) {
       if (!projId) return;
+      if (state.activeView === "resume" && state.resumeSubTab !== "checkup" && state.wizardStep === 2) {
+        return;
+      }
       focusProjectCard(projId);
     }
 
@@ -9739,6 +10485,11 @@
             var mappedCid = CANDIDATE_ALIAS[caseParam] || caseParam;
             if (state.candidates[mappedCid]) {
               state.currentCandidateId = mappedCid;
+              var loadedC = state.candidates[mappedCid];
+              state.wizardStep = (loadedC.projects && loadedC.projects.length > 0) ? 4 : 1;
+              if (loadedC.projects && loadedC.projects.length > 0) {
+                syncStep2SlotsFromCandidateProjects(loadedC);
+              }
             }
           }
           var jdParam = params.get("jd");
@@ -9746,9 +10497,13 @@
             getCurrentCandidate().selectedJdId = jdParam;
           }
           var modeParam = params.get("mode");
-          if (modeParam === "generate" || modeParam === "upload") {
-            state.resumeCreateMode = modeParam;
-            state.openStarterDrawer = true;
+          if (modeParam === "upload") {
+            state.resumeCreateMode = "upload";
+            state.showQuickUploadDrawer = true;
+          } else if (modeParam === "generate") {
+            state.resumeCreateMode = "generate";
+            state.showQuickUploadDrawer = false;
+            if (getCurrentCandidate().projects.length === 0) state.wizardStep = 1;
           }
           var viewParam = params.get("view");
           if (viewParam === "checkup") {
@@ -9757,7 +10512,7 @@
           } else if (viewParam === "projects" || viewParam === "import") {
             state.activeView = "resume";
             state.resumeSubTab = "projects";
-            if (viewParam === "import") state.openStarterDrawer = true;
+            if (viewParam === "import") state.showQuickUploadDrawer = true;
           } else if (viewParam && ["today", "resume", "interview", "jobs"].indexOf(viewParam) !== -1) {
             state.activeView = viewParam;
           } else {
