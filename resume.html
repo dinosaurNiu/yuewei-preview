@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta name="robots" content="noindex,nofollow" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>正在进入小钻求职工作台 · 跃维求职</title>
+  <link rel="stylesheet" href="./assets/site.css" />
+  <script src="./assets/catalog.js"></script>
+  <script>
+    (function() {
+      var target = "./workbench.html?view=projects";
+      try {
+        var incoming = new URLSearchParams(window.location.search || "");
+        var out = new URLSearchParams();
+
+        if (incoming.has("view")) {
+          out.set("view", incoming.get("view"));
+        } else {
+          var legacyTab = incoming.get("tab");
+          if (legacyTab === "2" || legacyTab === "topics" || legacyTab === "knowledge" || legacyTab === "3" || legacyTab === "questions") {
+            out.set("view", "interview");
+          } else {
+            out.set("view", "projects");
+          }
+        }
+
+        incoming.forEach(function(val, key) {
+          if (key !== "view") {
+            out.set(key, val);
+          }
+        });
+
+        target = "./workbench.html?" + out.toString();
+        window.__YW_REDIRECT_TARGET__ = target;
+        window.location.replace(target);
+      } catch (_) {
+        window.__YW_REDIRECT_TARGET__ = target;
+      }
+    })();
+  </script>
+  <noscript>
+    <meta http-equiv="refresh" content="0; url=./workbench.html?view=projects" />
+  </noscript>
+</head>
+<body>
+  <div id="siteHeaderMount"></div>
+  <main style="max-width: 620px; margin: 72px auto; padding: 0 20px;">
+    <div class="card" style="text-align: center; padding: 32px 28px; display: flex; flex-direction: column; gap: 14px; align-items: center;">
+      <div style="font-size: 18px; font-weight: 750; color: var(--ink);">已升级至「小钻求职工作台」</div>
+      <p style="font-size: 14px; color: var(--ink2); line-height: 1.7;">
+        原简历精修、知识点小算盘与项目追问已整合进新版五视图工作台（保留全部参数与本地草稿）。若浏览器未自动跳转，请点击下方按钮继续：
+      </p>
+      <a id="fallbackRedirectLink" class="btn btn-primary" href="./workbench.html?view=projects">
+        进入小钻求职工作台 →
+      </a>
+    </div>
+  </main>
+  <script>
+    (function() {
+      var headerMount = document.getElementById("siteHeaderMount");
+      if (headerMount && typeof window.renderSiteHeader === "function") {
+        headerMount.innerHTML = window.renderSiteHeader("workbench");
+      }
+      var link = document.getElementById("fallbackRedirectLink");
+      if (link && window.__YW_REDIRECT_TARGET__) {
+        link.setAttribute("href", window.__YW_REDIRECT_TARGET__);
+      }
+    })();
+  </script>
+</body>
+</html>

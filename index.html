@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta name="robots" content="noindex,nofollow" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>跃维求职 · Prism 统一课程 × 小钻求职工作台</title>
+  <link rel="stylesheet" href="./assets/site.css">
+  <style>
+    html[data-color-mode="dark"] {
+      color-scheme: dark;
+    }
+    :not(pre) > code {
+      font-family: var(--mono);
+      font-size: 0.9em;
+      background: var(--panel-soft);
+      color: var(--ink);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .home-wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 24px 64px;
+    }
+    .hero-box {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 34px 38px;
+      margin-bottom: 26px;
+    }
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 650;
+      color: var(--gold-deep);
+      background: var(--gold-bg);
+      border: 1px solid var(--gold-line);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    .hero-title {
+      font-size: 29px;
+      line-height: 1.32;
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: -0.015em;
+      margin-bottom: 12px;
+    }
+    .hero-lead {
+      font-size: 15.5px;
+      color: var(--ink2);
+      max-width: 920px;
+      line-height: 1.78;
+      margin-bottom: 22px;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 26px;
+    }
+    .why-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      padding-top: 22px;
+      border-top: 1px solid var(--line);
+    }
+    .why-card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 20px 22px;
+    }
+    .why-card h2 {
+      font-size: 16.5px;
+      font-weight: 750;
+      color: var(--ink);
+      margin-bottom: 10px;
+    }
+    .why-card p {
+      font-size: 14px;
+      color: var(--ink2);
+      margin-bottom: 10px;
+      line-height: 1.72;
+    }
+    .why-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13.8px;
+      color: var(--ink2);
+    }
+    .why-list li {
+      padding-left: 14px;
+      position: relative;
+      line-height: 1.65;
+    }
+    .why-list li::before {
+      content: "•";
+      position: absolute;
+      left: 0;
+      color: var(--gold);
+      font-weight: 800;
+    }
+
+    /* 第二屏：三步闭环与方向切换 */
+    .sec-block {
+      margin-top: 34px;
+    }
+    .sec-hd {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .sec-title {
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .sec-sub {
+      font-size: 13.8px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .loop-steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .step-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .step-num {
+      font-size: 12px;
+      font-weight: 750;
+      color: var(--blue);
+      background: var(--blue-bg);
+      border: 1px solid var(--blue-line);
+      align-self: flex-start;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+    .step-card h3 {
+      font-size: 15px;
+      font-weight: 750;
+      color: var(--ink);
+    }
+    .step-card p {
+      font-size: 13.5px;
+      color: var(--ink2);
+      line-height: 1.65;
+    }
+
+    .track-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+    }
+    .track-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .track-btn {
+      padding: 7px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--line-strong);
+      background: var(--paper);
+      color: var(--ink2);
+      font-size: 13.5px;
+      font-weight: 650;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+    .track-btn:hover {
+      background: var(--panel-soft);
+      color: var(--ink);
+    }
+    .track-btn.active {
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
+      border-color: var(--btn-primary-bg);
+    }
+    .track-hint {
+      font-size: 13px;
+      color: var(--ink2);
+    }
+
+    .vol-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    .vol-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: border-color 0.15s ease, opacity 0.15s ease;
+    }
+    .vol-card:hover {
+      border-color: var(--gold);
+    }
+    .vol-card.dimmed {
+      opacity: 0.48;
+      background: var(--paper);
+    }
+    .vol-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .vol-num {
+      font-size: 12px;
+      font-weight: 750;
+      color: var(--gold-deep);
+      background: var(--gold-bg);
+      border: 1px solid var(--gold-line);
+      padding: 2px 9px;
+      border-radius: 6px;
+    }
+    .vol-badges {
+      display: flex;
+      gap: 6px;
+      font-size: 11.5px;
+    }
+    .t-badge {
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+      background: var(--panel-soft);
+      color: var(--ink2);
+    }
+    .t-badge.rec-focus {
+      background: var(--ok-bg);
+      color: var(--ok);
+      border: 1px solid var(--ok-line);
+    }
+    .vol-title {
+      font-size: 16.5px;
+      font-weight: 750;
+      color: var(--ink);
+      margin-bottom: 7px;
+      display: block;
+      text-decoration: none !important;
+    }
+    .vol-title:hover {
+      color: var(--blue);
+    }
+    .vol-desc {
+      font-size: 13.5px;
+      color: var(--ink2);
+      line-height: 1.65;
+      margin-bottom: 14px;
+    }
+    .lesson-chips {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--line);
+    }
+    .lesson-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--ink);
+      text-decoration: none !important;
+      transition: background 0.15s ease;
+    }
+    .lesson-chip:hover {
+      background: var(--gold-bg);
+      border-color: var(--gold-line);
+    }
+    .chip-tag {
+      font-size: 11.5px;
+      font-weight: 650;
+      padding: 1px 7px;
+      border-radius: 5px;
+      flex-shrink: 0;
+    }
+    .chip-full {
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
+    }
+    .chip-outline {
+      background: var(--panel-soft);
+      color: var(--muted);
+    }
+
+    /* 小钻求职工作台 5 个子视图直达条 + 4 个典型候选人简历案例 */
+    .wb-views-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .wb-view-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      text-decoration: none !important;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .wb-view-card:hover {
+      border-color: var(--gold);
+      background: var(--gold-bg);
+    }
+    .wb-view-step {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--gold-deep);
+    }
+    .wb-view-name {
+      font-size: 14.2px;
+      font-weight: 750;
+      color: var(--ink);
+      line-height: 1.4;
+    }
+    .wb-view-desc {
+      font-size: 12.5px;
+      color: var(--ink2);
+      line-height: 1.55;
+    }
+
+    .resume-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    .rc-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .rc-card:hover {
+      border-color: var(--blue);
+    }
+    .rc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .rc-tag {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--blue);
+      background: var(--blue-bg);
+      border: 1px solid var(--blue-line);
+      padding: 2px 9px;
+      border-radius: 6px;
+    }
+    .rc-card h3 {
+      font-size: 16px;
+      font-weight: 750;
+      color: var(--ink);
+      margin-top: 6px;
+    }
+    .rc-pain {
+      font-size: 13.5px;
+      color: var(--ink2);
+      background: var(--paper);
+      border-left: 3px solid var(--warn);
+      padding: 8px 12px;
+      border-radius: 0 8px 8px 0;
+      line-height: 1.62;
+    }
+    .rc-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      font-size: 12.8px;
+    }
+    .rc-back-lessons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      color: var(--muted);
+    }
+    .rc-back-lessons a {
+      background: var(--panel-soft);
+      color: var(--ink2);
+      padding: 2px 8px;
+      border-radius: 5px;
+      text-decoration: none;
+    }
+    .rc-back-lessons a:hover {
+      background: var(--gold-bg);
+      color: var(--gold-deep);
+    }
+
+    .footer-note {
+      margin-top: 36px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 1040px) {
+      .wb-views-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+    @media (max-width: 880px) {
+      .why-grid, .loop-steps, .vol-grid, .resume-grid, .wb-views-strip {
+        grid-template-columns: 1fr;
+      }
+      .hero-box { padding: 24px 20px; }
+      .hero-title { font-size: 23px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="header-mount"></div>
+
+  <main class="home-wrap">
+    <!-- 第一屏：清晰直白的双支柱导流介绍 -->
+    <section class="hero-box">
+      <div class="hero-eyebrow" id="js-hero-eyebrow">已购学员全解锁预览站 · Prism 统一课程 × 小钻求职工作台</div>
+      <h1 class="hero-title">把大模型 Agent 和搜广推合在一套课里学明白，再进工作台把简历、真题和投递改扎实</h1>
+      <p class="hero-lead">
+        读算法文章到处是公式和大词，真到写代码和面二面时，卡住人的往往是具体的工程账：显存占了多少 GB、几千条序列多少毫秒算完、离线涨了线上为什么不涨。“跃维求职”现在由左右双向互通的两大模块组成——<strong>左边是合并后的 <span id="js-hero-vol-count"></span> 册《Prism 统一课程》</strong>（全纲共 <span id="js-hero-ch-count"></span> 章 <span id="js-hero-les-count"></span> 节，系统学透大模型 Agent 与搜广推底层算账和代码），<strong>右边是独立的《小钻求职工作台》</strong>（串起今日待办 → 简历上传体检 → 逐项目精修与一页纸行数测算 → 30 秒/2 分钟口述稿与公司真题 → 岗位截止提醒与辅助投递追踪）。两边知识点与课件章节随时互跳。
+      </p>
+
+      <div class="hero-actions">
+        <a class="btn btn-primary" id="js-hero-course-btn" href="./courses.html?lesson=2.2">进入 Prism 统一课程阅读器 →</a>
+        <a class="btn btn-outline" href="./workbench.html">打开小钻求职工作台 →</a>
+        <a class="btn btn-subtle" href="#all-links-table">查看全站预览直达链接总表 ↓</a>
+      </div>
+
+      <div class="why-grid">
+        <div class="why-card">
+          <h2 id="js-pillar-left-h2">左支柱 · 《Prism 统一课程》：为什么把两边合在一套课里？</h2>
+          <p>几年前大模型和搜广推还是各干各的，现在走到一线看代码，底层的算力账和算法框架已经连在了一起：</p>
+          <ul class="why-list">
+            <li><strong>注意力与显存账互通</strong>：大模型省 KV 缓存（GQA / MLA）和推荐把用户历史拉到一万条（TWIN / HSTU），解决的都是长序列访存耗时；</li>
+            <li><strong>向量检索方法共用</strong>：搜广推千万商品双塔召回和 Agent RAG 知识库检索，调的都是采样偏置纠偏与 HNSW / IVF 索引延迟折中；</li>
+            <li><strong>强化学习多目标对齐</strong>：Agent 工具调用防刷分和推荐多目标对齐，都在用 GRPO 与分维组归一化（GDPO）；</li>
+            <li><strong>业务形态正在合流</strong>：一边是用语义 ID 直接生成推荐结果的 OneRec，一边是模型多轮改词搜索的 Search-R1。合在一套课里学，不用重复补基础，两边岗位都能投。</li>
+          </ul>
+        </div>
+
+        <div class="why-card">
+          <h2>右支柱 · 《小钻求职工作台》：从改简历、练真题到投递追踪一站管住</h2>
+          <p>单看课不动手改简历，上考场还是容易写满空洞套话；只改简历表面措辞不补底层细节，二面 Tech Lead 追问两句就会露怯：</p>
+          <ul class="why-list">
+            <li><strong>一条线串起日常备战</strong>：按「今日待办 → ① 简历上传体检 → ② 逐项目精修与一页纸行数测算 → ③ 口述稿与按公司筛真题 → ④ 岗位截止提醒与辅助投递」推进，不再东一榔头西一棒槌；</li>
+            <li><strong>正向走（读完课件去改项目）</strong>：每篇课件底部一键跳去 <code>workbench.html</code>，对照把离线收益、线上延迟代价和个人工作边界平实写进一页纸简历；</li>
+            <li><strong>反向查（练真题卡壳回跳课件）</strong>：在工作台准备项目追问或筛选公司真题时，遇到没算清的公式或静默掉点细节，点一下直接跳回 <code>courses.html</code> 对应小节补齐。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第二屏左支柱：Prism 统一课程路线与各册入口 -->
+    <section class="sec-block">
+      <div class="sec-hd">
+        <div>
+          <h2 class="sec-title" id="js-sec1-title">第一步：在《Prism 统一课程》按求职方向选路线，直接翻阅已解锁课件</h2>
+          <p class="sec-sub" id="js-sec1-sub"></p>
+        </div>
+      </div>
+
+      <div class="loop-steps">
+        <div class="step-card">
+          <span class="step-num">闭环第 1 站 · Prism 课件阅读器</span>
+          <h3>先算清硬件账与小样本手算</h3>
+          <p>每章先用两三句大白话讲清线上卡在哪，再摆具体数字算账表和可运行 PyTorch 代码，最后列线上容易踩的静默掉点坑。</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">闭环第 2 站 · 简历体检与一页纸精修</span>
+          <h3>把空泛包装改成平实工程账</h3>
+          <p>上传简历先做体检筛掉虚词，再逐项目成对交代基线痛点、离线/线上收益与延迟代价，右侧实时预览一页纸排版并测算行数。</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">闭环第 3 站 · 口述稿、真题与投递</span>
+          <h3>练熟口述稿与真题，盯紧网申节点</h3>
+          <p>准备 30 秒/2 分钟项目口述稿，按公司筛选字节、阿里、快手、DeepSeek 等真题（卡壳一键回跳课件），同步跟进岗位截止与投递进度。</p>
+        </div>
+      </div>
+
+      <div class="track-bar">
+        <div class="track-tabs" id="track-tabs">
+          <button type="button" class="track-btn active" data-track="all" id="js-track-all-btn">两边都投（双栈全集）</button>
+          <button type="button" class="track-btn" data-track="llm">只投大模型与 Agent 岗</button>
+          <button type="button" class="track-btn" data-track="sra">只投搜索 / 推荐 / 广告岗</button>
+        </div>
+        <div class="track-hint" id="track-hint"></div>
+      </div>
+
+      <div class="vol-grid" id="vol-grid"></div>
+    </section>
+
+    <!-- 第二屏右支柱：小钻求职工作台 5 子视图 + 4 个典型候选人简历案例 -->
+    <section class="sec-block">
+      <div class="sec-hd">
+        <div>
+          <h2 class="sec-title">第二步：进入《小钻求职工作台》，体验 5 大备战视图与 4 套候选人项目精修</h2>
+          <p class="sec-sub">从今日待办、简历上传体检、一页纸项目精修，到口述稿/公司真题与岗位辅助投递，全程与上方课件章节双向互通。</p>
+        </div>
+        <a class="btn btn-outline" href="./workbench.html">打开小钻求职工作台 →</a>
+      </div>
+
+      <div class="wb-views-strip">
+        <a class="wb-view-card" href="./workbench.html?view=today">
+          <span class="wb-view-step">工作台总览</span>
+          <span class="wb-view-name">首页·今天做什么</span>
+          <span class="wb-view-desc">今日待办清单、近期网申截止提醒与薄弱章节回补入口</span>
+        </a>
+        <a class="wb-view-card" href="./workbench.html?view=checkup">
+          <span class="wb-view-step">子视图 ①</span>
+          <span class="wb-view-name">简历体检</span>
+          <span class="wb-view-desc">上传简历筛查空洞大词、缺失基线/代价账与篇幅超页风险</span>
+        </a>
+        <a class="wb-view-card" href="./workbench.html?view=projects">
+          <span class="wb-view-step">子视图 ②</span>
+          <span class="wb-view-name">项目精修与一页纸预览</span>
+          <span class="wb-view-desc">逐项目改实收益与工程代价，右侧实时预览一页纸与行数测算</span>
+        </a>
+        <a class="wb-view-card" href="./workbench.html?view=interview">
+          <span class="wb-view-step">子视图 ③</span>
+          <span class="wb-view-name">面试准备与公司真题</span>
+          <span class="wb-view-desc">30 秒/2 分钟口述稿、按项目追问与按目标公司筛选真题</span>
+        </a>
+        <a class="wb-view-card" href="./workbench.html?view=jobs">
+          <span class="wb-view-step">子视图 ④</span>
+          <span class="wb-view-name">岗位与辅助投递</span>
+          <span class="wb-view-desc">目标岗位池、截止时间倒计时提醒、简历版本绑定与投递追踪</span>
+        </a>
+      </div>
+
+      <div class="resume-grid">
+        <div class="rc-card">
+          <div>
+            <div class="rc-head">
+              <span class="rc-tag">搜广推精排 · Case 1</span>
+              <span class="rt-muted">关联第 1、2、3、8 册</span>
+            </div>
+            <h3>精排特征规整（RankMixer）与万级长序列（TWIN）落地</h3>
+            <div class="rc-pain" style="margin-top:10px;">
+              <strong>原简历常见问题：</strong>只写“引入前沿长序列与混合架构显著提升点击率”，被问 GPU 利用率（MFU）涨了多少、去 Softmax 后空白 Padding 怎么掩码、线上 P99 延迟涨了几毫秒时答不上来。
+            </div>
+          </div>
+          <div class="rc-links">
+            <div class="rc-back-lessons">
+              <span>对应课件：</span>
+              <a href="./courses.html?lesson=6.2">6.2 RankMixer</a>
+              <a href="./courses.html?lesson=7.1">7.1 TWIN/HSTU</a>
+              <a href="./courses.html?lesson=12.2">12.2 项目答法</a>
+            </div>
+            <a class="btn btn-primary" href="./workbench.html?view=projects&case=rec_rankmixer">去工作台看项目精修 →</a>
+          </div>
+        </div>
+
+        <div class="rc-card">
+          <div>
+            <div class="rc-head">
+              <span class="rc-tag">召回与生成式推荐 · Case 2</span>
+              <span class="rt-muted">关联第 2、4、6 册</span>
+            </div>
+            <h3>双塔批内采样 logQ 纠偏、OneRec 语义 ID 与多目标对齐</h3>
+            <div class="rc-pain" style="margin-top:10px;">
+              <strong>原简历常见问题：</strong>分不清训练和线上检索哪一步该减 logQ，或者写了 RQ-VAE 生成式召回却讲不清码本坍缩、同桶撞号消歧和在售商品前缀树（Trie）解码约束。
+            </div>
+          </div>
+          <div class="rc-links">
+            <div class="rc-back-lessons">
+              <span>对应课件：</span>
+              <a href="./courses.html?lesson=5.1">5.1 双塔 logQ</a>
+              <a href="./courses.html?lesson=10.1">10.1 OneRec</a>
+              <a href="./courses.html?lesson=8.2">8.2 GDPO 对齐</a>
+            </div>
+            <a class="btn btn-primary" href="./workbench.html?view=projects&case=rec_recall">去工作台看项目精修 →</a>
+          </div>
+        </div>
+
+        <div class="rc-card">
+          <div>
+            <div class="rc-head">
+              <span class="rc-tag">大模型推理优化 · Case 3</span>
+              <span class="rt-muted">关联第 1、7、8 册</span>
+            </div>
+            <h3>长上下文 KV 缓存显存手算、MLA 矩阵吸收与引擎压测</h3>
+            <div class="rc-pain" style="margin-top:10px;">
+              <strong>原简历常见问题：</strong>只写“使用 vLLM 部署大模型提升吞吐”，当场算不出 16 并发 32K 上下文的 KV 显存字节账，也讲不清 Prefill 展开计算与 Decode 矩阵吸收为什么要分开处理。
+            </div>
+          </div>
+          <div class="rc-links">
+            <div class="rc-back-lessons">
+              <span>对应课件：</span>
+              <a href="./courses.html?lesson=2.2">2.2 KV缓存与MLA</a>
+              <a href="./courses.html?lesson=2.3">2.3 FlashAttn</a>
+              <a href="./courses.html?lesson=11.1">11.1 vLLM/SGLang</a>
+            </div>
+            <a class="btn btn-primary" href="./workbench.html?view=projects&case=llm_mla">去工作台看项目精修 →</a>
+          </div>
+        </div>
+
+        <div class="rc-card">
+          <div>
+            <div class="rc-head">
+              <span class="rc-tag">Agent 工程架构 · Case 4</span>
+              <span class="rt-muted">关联第 4、5、6 册</span>
+            </div>
+            <h3>多轮工具调用上下文编排、前缀缓存命中率与稳定性评测</h3>
+            <div class="rc-pain" style="margin-top:10px;">
+              <strong>原简历常见问题：</strong>把“调框架搭多智能体 Demo”当亮点，没算过 30 轮重读历史的百万 token 成本账，不知道开头塞动态时间戳和滑动窗口删消息会让前缀缓存降为 0%。
+            </div>
+          </div>
+          <div class="rc-links">
+            <div class="rc-back-lessons">
+              <span>对应课件：</span>
+              <a href="./courses.html?lesson=9.2">9.2 前缀缓存命中</a>
+              <a href="./courses.html?lesson=9.1">9.1 Harness架构</a>
+              <a href="./courses.html?lesson=9.4">9.4 pass^k评测</a>
+            </div>
+            <a class="btn btn-primary" href="./workbench.html?view=projects&case=agent_cache">去工作台看项目精修 →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第三屏：全站预览直达链接总表 -->
+    <section class="sec-block" id="all-links-table">
+      <div class="sec-hd">
+        <div>
+          <h2 class="sec-title">全站预览直达链接总表</h2>
+          <p class="sec-sub" id="js-table-sub"></p>
+        </div>
+      </div>
+
+      <div class="card" style="padding: 6px 18px;">
+        <div class="table-wrap" style="border:none; margin: 8px 0;">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 195px;">所属模块</th>
+                <th style="width: 285px;">页面 / 视图 / 课节名称</th>
+                <th>核心看点与交互功能</th>
+                <th style="width: 170px;">直达点验链接</th>
+              </tr>
+            </thead>
+            <tbody id="quick-links-tbody">
+              <!-- 由脚本结合 YW_CATALOG 动态生成，确保数字与链接 100% 一致 -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer-note" id="js-footer-note"></footer>
+  </main>
+
+  <script src="./assets/catalog.js"></script>
+  <script src="./assets/lessons_data.js"></script>
+  <script>
+    (function() {
+      // 1. 渲染统一顶部栏（含日夜模式开关）
+      document.getElementById("header-mount").innerHTML = window.renderSiteHeader("home");
+
+      var catalog = window.YW_CATALOG;
+      var meta = catalog.meta || {};
+      var totalVols = meta.totalVolumes || catalog.volumes.length;
+      var totalChs = meta.totalChapters || 0;
+      var totalLes = meta.totalLessons || 0;
+
+      // 从 YW_CATALOG 动态统计当前预览站开放样章与要点课节数
+      var previewVolsCount = catalog.volumes.length;
+      var previewLesCount = 0;
+      var fullLesCount = 0;
+      var outlineLesCount = 0;
+      for (var sv = 0; sv < catalog.volumes.length; sv++) {
+        var svVol = catalog.volumes[sv];
+        for (var sc = 0; sc < svVol.chapters.length; sc++) {
+          var svCh = svVol.chapters[sc];
+          for (var sl = 0; sl < svCh.lessons.length; sl++) {
+            previewLesCount++;
+            if (svCh.lessons[sl].status === "full") fullLesCount++;
+            else outlineLesCount++;
+          }
+        }
+      }
+
+      // 动态填充全页统计数字，确保与 YW_CATALOG 前后 100% 一致
+      document.getElementById("js-hero-eyebrow").textContent =
+        "已购学员全解锁预览站 · " + (meta.subtitle || ("Prism 统一课程（" + totalVols + " 册）× 小钻求职工作台"));
+      document.getElementById("js-hero-vol-count").textContent = String(totalVols);
+      document.getElementById("js-hero-ch-count").textContent = String(totalChs);
+      document.getElementById("js-hero-les-count").textContent = String(totalLes);
+      document.getElementById("js-hero-course-btn").textContent = "进入 Prism 统一课程（" + totalVols + " 册） →";
+      document.getElementById("js-pillar-left-h2").textContent =
+        "左支柱 · " + totalVols + " 册《Prism 统一课程》：为什么把两边合在一套课里？";
+      document.getElementById("js-sec1-title").textContent =
+        "第一步：在 " + totalVols + " 册《Prism 统一课程》按求职方向选路线，直接翻阅已解锁课件";
+      document.getElementById("js-sec1-sub").textContent =
+        "全纲规划 " + totalVols + " 册 " + totalChs + " 章 " + totalLes + " 节；当前预览站已无锁开放跨 " +
+        previewVolsCount + " 册共 " + previewLesCount + " 节代表课（含 " + fullLesCount +
+        " 篇带手算表、PyTorch 代码与交互算盘的完整样章，以及 " + outlineLesCount + " 节核心要点提纲）。";
+      document.getElementById("js-track-all-btn").textContent = "两边都投（双栈全集 " + totalVols + " 册）";
+      document.getElementById("js-footer-note").textContent =
+        (meta.brand || "跃维求职") + " · " + totalVols + " 册《Prism 统一课程》（全纲 " + totalChs + " 章 " + totalLes + " 节）×《小钻求职工作台》全解锁预览站";
+
+      var volGrid = document.getElementById("vol-grid");
+      var trackHint = document.getElementById("track-hint");
+
+      var trackHintsMap = {
+        all: "当前路线：双栈全集 " + totalVols + " 册全部高亮（先打通第 1、2、4 册公共基础，再进第 3、5、6 册核心模块与合流卷，最后看第 7、8 册线上工程与项目答法）",
+        llm: "当前路线：主投大模型与 Agent 岗（高亮推荐第 1、2、4、5、6、7、8 册；第 3 册传统搜广推精排可跳过或仅做拓展了解）",
+        sra: "当前路线：主投搜索 / 推荐 / 广告岗（高亮推荐第 1、2、3、4、6、7、8 册；第 5 册纯 Agent 上下文编排可按需选读）"
+      };
+
+      function renderVolumes(activeTrack) {
+        var html = [];
+        for (var i = 0; i < catalog.volumes.length; i++) {
+          var vol = catalog.volumes[i];
+          var isMatch = (activeTrack === "all") || (vol.tracks.indexOf(activeTrack) !== -1);
+
+          var allLessons = [];
+          var firstFullId = null;
+          for (var c = 0; c < vol.chapters.length; c++) {
+            var ch = vol.chapters[c];
+            for (var l = 0; l < ch.lessons.length; l++) {
+              var les = ch.lessons[l];
+              allLessons.push(les);
+              if (les.status === "full" && !firstFullId) {
+                firstFullId = les.id;
+              }
+            }
+          }
+          var entryId = firstFullId || (allLessons[0] ? allLessons[0].id : "2.2");
+
+          var sortedPreview = allLessons.slice().sort(function(a, b) {
+            if (a.status === b.status) return 0;
+            return a.status === "full" ? -1 : 1;
+          }).slice(0, 3);
+
+          var badgesHtml = [];
+          if (vol.tracks.indexOf("llm") !== -1 && vol.tracks.indexOf("sra") !== -1) {
+            badgesHtml.push('<span class="t-badge">双线共用</span>');
+          } else if (vol.tracks.indexOf("llm") !== -1) {
+            badgesHtml.push('<span class="t-badge">大模型 Agent 专项</span>');
+          } else {
+            badgesHtml.push('<span class="t-badge">搜广推专项</span>');
+          }
+          if (activeTrack !== "all" && isMatch) {
+            badgesHtml.push('<span class="t-badge rec-focus">本路线必读</span>');
+          }
+
+          var chipsHtml = [];
+          for (var k = 0; k < sortedPreview.length; k++) {
+            var item = sortedPreview[k];
+            var isFull = item.status === "full";
+            chipsHtml.push(
+              '<a class="lesson-chip" href="./courses.html?lesson=' + encodeURIComponent(item.id) + '">' +
+                '<span><strong>' + item.id + '</strong> ' + item.title + '</span>' +
+                '<span class="chip-tag ' + (isFull ? 'chip-full' : 'chip-outline') + '">' +
+                  (isFull ? '完整样章' : '要点已解锁') +
+                '</span>' +
+              '</a>'
+            );
+          }
+
+          html.push(
+            '<div class="vol-card ' + (isMatch ? '' : 'dimmed') + '">' +
+              '<div>' +
+                '<div class="vol-top">' +
+                  '<span class="vol-num">' + vol.num + ' · 共 ' + allLessons.length + ' 节预览</span>' +
+                  '<div class="vol-badges">' + badgesHtml.join('') + '</div>' +
+                '</div>' +
+                '<a class="vol-title" href="./courses.html?lesson=' + encodeURIComponent(entryId) + '">' + vol.title + ' →</a>' +
+                '<p class="vol-desc">' + vol.summary + '</p>' +
+              '</div>' +
+              '<div class="lesson-chips">' + chipsHtml.join('') + '</div>' +
+            '</div>'
+          );
+        }
+        volGrid.innerHTML = html.join("\n");
+        trackHint.textContent = trackHintsMap[activeTrack] || trackHintsMap.all;
+      }
+
+      var tabBtns = document.querySelectorAll("#track-tabs .track-btn");
+      for (var b = 0; b < tabBtns.length; b++) {
+        tabBtns[b].addEventListener("click", function() {
+          for (var j = 0; j < tabBtns.length; j++) {
+            tabBtns[j].classList.remove("active");
+          }
+          this.classList.add("active");
+          renderVolumes(this.getAttribute("data-track"));
+        });
+      }
+      renderVolumes("all");
+
+      // 2. 渲染第三屏「全站预览直达链接总表」
+      var rows = [
+        {
+          mod: "核心门户（3 页）",
+          name: "双支柱导流首页（当前页）",
+          desc: totalVols + " 册《Prism 统一课程》与《小钻求职工作台》双支柱说明、求职方向路线切换与全站总入口",
+          href: "./index.html",
+          btn: "当前所在页"
+        },
+        {
+          mod: "核心门户（3 页）",
+          name: "Prism 统一课程阅读器（全解锁 " + totalVols + " 册）",
+          desc: "左栏 " + totalVols + " 册搜索/方向过滤目录树 + 中栏手算表/代码复制/交互算盘 + 右栏真题出处与重点清单",
+          href: "./courses.html?lesson=2.2",
+          btn: "打开课件阅读器 →"
+        },
+        {
+          mod: "核心门户（3 页）",
+          name: "小钻求职工作台（独立主入口）",
+          desc: "统一集成今日待办、简历上传体检、逐项目精修与一页纸预览、口述稿与公司真题、岗位与辅助投递追踪",
+          href: "./workbench.html",
+          btn: "打开求职工作台 →",
+          hl: true
+        }
+      ];
+
+      // 加入小钻求职工作台全部 5 个子视图直达链接
+      var wbViews = [
+        {
+          view: "today",
+          name: "首页·今天做什么",
+          desc: "今日待办事项、本周备战推进节奏、近期截止岗位提醒与薄弱课件章节回补入口",
+          btn: "直达今日待办 →"
+        },
+        {
+          view: "checkup",
+          name: "① 简历体检",
+          desc: "上传简历做逐项诊断：筛查空洞包装词、缺失基线与工程代价账、超页风险及修改优先级",
+          btn: "直达简历体检 →"
+        },
+        {
+          view: "projects",
+          name: "② 项目精修与一页纸预览",
+          desc: "逐项目对照原稿痛点改实指标与代价账，右侧实时预览一页纸排版并自动测算行数",
+          btn: "直达项目精修 →",
+          hl: true
+        },
+        {
+          view: "interview",
+          name: "③ 面试准备与公司真题",
+          desc: "配套 30 秒 / 2 分钟平实口述稿、按项目深挖追问、按目标公司筛选大厂真题并回跳对应课件",
+          btn: "直达面试真题 →"
+        },
+        {
+          view: "jobs",
+          name: "④ 岗位与辅助投递",
+          desc: "大模型 Agent 与搜广推目标岗位清单、网申截止时间提醒、投递简历版本绑定与进度追踪",
+          btn: "直达岗位追踪 →"
+        }
+      ];
+      for (var w = 0; w < wbViews.length; w++) {
+        rows.push({
+          mod: "小钻求职工作台（5 视图）",
+          name: wbViews[w].name,
+          desc: wbViews[w].desc,
+          href: "./workbench.html?view=" + wbViews[w].view,
+          btn: wbViews[w].btn,
+          hl: !!wbViews[w].hl
+        });
+      }
+
+      // 加入 4 套典型候选人简历精修案例直达入口
+      var resumeCases = [
+        { id: "rec_rankmixer", name: "候选人案例 1：精排 RankMixer 与万级序列 TWIN", desc: "关联课件 6.2 / 7.1 / 12.2，重点改实 MFU 变化、Padding 掩码排障与 P99 延迟代价" },
+        { id: "rec_recall", name: "候选人案例 2：双塔召回 logQ 纠偏与生成式 OneRec", desc: "关联课件 5.1 / 8.2 / 10.1，重点改实线上离线 logQ 边界、撞号消歧与多目标对齐" },
+        { id: "llm_mla", name: "候选人案例 3：长上下文 KV 缓存与 MLA 推理优化", desc: "关联课件 2.2 / 2.3 / 11.1，重点改实显存字节手算、Prefill/Decode 分工与压测吞吐" },
+        { id: "agent_cache", name: "候选人案例 4：Agent 上下文编排与前缀缓存命中优化", desc: "关联课件 9.1 / 9.2 / 9.4，重点改实 30 轮成本账、高低水位压缩与 pass^k 稳定性" }
+      ];
+      for (var r = 0; r < resumeCases.length; r++) {
+        rows.push({
+          mod: "候选人项目精修案例",
+          name: resumeCases[r].name,
+          desc: resumeCases[r].desc,
+          href: "./workbench.html?view=projects&case=" + resumeCases[r].id,
+          btn: "打开案例精修 →"
+        });
+      }
+
+      // 加入覆盖全部 8 册的核心代表课件直达链接（含全部完整样章 + 无完整样章分册的核心代表课）
+      var specialNotes = {
+        "2.2": "内嵌「KV 缓存显存对比交互小算盘」+ MLA 矩阵吸收与解耦 RoPE 代码",
+        "3.3": "大模型稀疏 MoE 与推荐多任务 MMoE 对照表 + 无辅助损失动态偏置手算",
+        "4.1": "5 条样本手算同分平均秩次 vs 错误按下标给秩 + O(N log N) 双指针白板代码",
+        "5.1": "千万候选双塔延迟账 + 批内负采样热门物品挨揍次数手算与 logQ 纠偏代码",
+        "6.2": "传统碎片算子 vs RankMixer 规整架构 MFU 算力账 + 无参切头转置与批量 FFN",
+        "7.1": "内嵌「万级序列耗时 & DIN 去 Softmax 权重交互小算盘」+ TWIN 预缓存代码",
+        "8.2": "4 条采样轨迹手算 GRPO 信号淹没 vs GDPO 分维组归一化 + 防钻空子前置门槛",
+        "9.2": "30 轮 105 万 token 成本真账 + 链式块哈希原理与稳住 93% 缓存命中率构建器",
+        "10.1": "2 维小向量手算 RQ-VAE 残差量化与撞号消歧 + 在售商品前缀树（Trie）约束解码",
+        "11.1": "vLLM PagedAttention 写时复制拆块细节 vs SGLang RadixAttention 叶子剪枝淘汰与大厂真题答法",
+        "12.2": "一线面试官核对项目的「四本明白账」+ 无线上 A/B 时的离线 Bootstrap 置信度脚本"
+      };
+
+      var repLessonRowCount = 0;
+      for (var vi = 0; vi < catalog.volumes.length; vi++) {
+        var v = catalog.volumes[vi];
+        var volFulls = [];
+        var volFirstLesson = null;
+        for (var ci = 0; ci < v.chapters.length; ci++) {
+          var ch = v.chapters[ci];
+          for (var li = 0; li < ch.lessons.length; li++) {
+            var les = ch.lessons[li];
+            if (!volFirstLesson) volFirstLesson = les;
+            if (les.status === "full") {
+              volFulls.push(les);
+            }
+          }
+        }
+        var chosenLessons = volFulls.length > 0 ? volFulls : (volFirstLesson ? [volFirstLesson] : []);
+        for (var kIdx = 0; kIdx < chosenLessons.length; kIdx++) {
+          var rep = chosenLessons[kIdx];
+          repLessonRowCount++;
+          rows.push({
+            mod: v.num + (rep.status === "full" ? " · 完整样章" : " · 核心代表课"),
+            name: rep.id + " " + rep.title,
+            desc: specialNotes[rep.id] || "完整大白话引入、数字手算表、PyTorch 代码、易踩的坑与真题口述答法",
+            href: "./courses.html?lesson=" + encodeURIComponent(rep.id),
+            btn: "直达阅读 " + rep.id + " →",
+            hl: (rep.id === "2.2" || rep.id === "7.1" || rep.id === "9.2" || rep.id === "10.1")
+          });
+        }
+      }
+
+      document.getElementById("js-table-sub").textContent =
+        "一键点验全站 3 个核心页面、小钻求职工作台全部 " + wbViews.length + " 个子视图、" +
+        resumeCases.length + " 套候选人项目精修案例，以及覆盖全部 " + previewVolsCount +
+        " 册的 " + repLessonRowCount + " 篇核心代表课件。";
+
+      var tbodyHtml = [];
+      for (var idx = 0; idx < rows.length; idx++) {
+        var row = rows[idx];
+        tbodyHtml.push(
+          '<tr class="' + (row.hl ? 'hl-row' : '') + '">' +
+            '<td><strong>' + row.mod + '</strong></td>' +
+            '<td>' + row.name + '</td>' +
+            '<td>' + row.desc + '</td>' +
+            '<td><a class="btn btn-outline" style="padding:5px 11px;font-size:12.5px;" href="' + row.href + '">' + row.btn + '</a></td>' +
+          '</tr>'
+        );
+      }
+      document.getElementById("quick-links-tbody").innerHTML = tbodyHtml.join("\n");
+    })();
+  </script>
+</body>
+</html>

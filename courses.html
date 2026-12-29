@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta name="robots" content="noindex,nofollow" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prism 统一课程（全库已解锁） · 跃维求职</title>
+  <link rel="stylesheet" href="./assets/site.css">
+  <style>
+    html[data-color-mode="dark"] {
+      color-scheme: dark;
+    }
+    :not(pre) > code {
+      font-family: var(--mono);
+      font-size: 0.9em;
+      background: var(--panel-soft);
+      color: var(--ink);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .reader-layout {
+      display: grid;
+      grid-template-columns: 310px minmax(0, 1fr) 290px;
+      min-height: calc(100vh - 56px);
+      align-items: start;
+    }
+
+    /* 左栏：8 册目录树 */
+    .left-sidebar {
+      position: sticky;
+      top: 56px;
+      height: calc(100vh - 56px);
+      overflow-y: auto;
+      background: var(--paper);
+      border-right: 1px solid var(--line);
+      padding: 16px 14px 36px;
+    }
+    .search-box {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--line-strong);
+      background: var(--panel);
+      font-size: 13px;
+      color: var(--ink);
+      font-family: inherit;
+      margin-bottom: 10px;
+      outline: none;
+    }
+    .search-box:focus {
+      border-color: var(--blue);
+    }
+    .filter-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+      padding: 3px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+    .fp-btn {
+      border: none;
+      background: transparent;
+      padding: 5px 4px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 650;
+      color: var(--ink2);
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .fp-btn.active {
+      background: var(--panel);
+      color: var(--ink);
+      box-shadow: 0 1px 3px var(--line);
+    }
+    .tree-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      padding: 0 2px;
+    }
+    .link-btn {
+      border: none;
+      background: none;
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      padding: 0;
+    }
+    .link-btn:hover { text-decoration: underline; }
+
+    .vol-group {
+      margin-bottom: 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--panel);
+      overflow: hidden;
+    }
+    .vol-hd {
+      width: 100%;
+      text-align: left;
+      border: none;
+      background: var(--panel);
+      padding: 10px 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: inherit;
+    }
+    .vol-hd:hover { background: var(--paper); }
+    .vol-hd-num {
+      font-size: 11px;
+      font-weight: 750;
+      color: var(--gold-deep);
+      display: block;
+    }
+    .vol-hd-title {
+      font-size: 13px;
+      font-weight: 750;
+      color: var(--ink);
+      line-height: 1.4;
+      display: block;
+      margin-top: 2px;
+    }
+    .vol-arrow {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+      transition: transform 0.15s ease;
+    }
+    .vol-group.collapsed .vol-body { display: none; }
+    .vol-group.collapsed .vol-arrow { transform: rotate(-90deg); }
+
+    .vol-body {
+      border-top: 1px solid var(--line);
+      padding: 6px 8px 8px;
+      background: var(--paper);
+    }
+    .ch-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      padding: 6px 6px 4px;
+    }
+    .nav-lesson {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      font-size: 12.8px;
+      line-height: 1.45;
+      color: var(--ink2);
+      text-decoration: none !important;
+      margin-bottom: 2px;
+      cursor: pointer;
+    }
+    .nav-lesson:hover {
+      background: var(--panel-soft);
+      color: var(--ink);
+    }
+    .nav-lesson.active {
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
+      font-weight: 650;
+    }
+    html[data-color-mode="dark"] .nav-lesson.active {
+      background: var(--gold-bg);
+      color: var(--gold-deep);
+      border-color: var(--gold-line);
+    }
+    .nav-lesson-left {
+      display: flex;
+      gap: 5px;
+      min-width: 0;
+    }
+    .nav-id {
+      font-family: var(--mono);
+      font-size: 12px;
+      opacity: 0.85;
+      flex-shrink: 0;
+    }
+    .nav-badges {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .badge-full {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--gold-bg);
+      color: var(--gold-deep);
+      border: 1px solid var(--gold-line);
+    }
+    .nav-lesson.active .badge-full {
+      background: var(--gold-bg);
+      color: var(--gold-deep);
+      border-color: var(--gold-line);
+    }
+    html[data-color-mode="dark"] .nav-lesson.active .badge-full {
+      background: var(--panel);
+      color: var(--gold-deep);
+      border-color: var(--gold-line);
+    }
+    .star-mark {
+      color: var(--warn);
+      font-size: 12px;
+    }
+    .nav-lesson.active .star-mark { color: var(--btn-primary-fg); }
+    html[data-color-mode="dark"] .nav-lesson.active .star-mark { color: var(--warn); }
+    .done-mark {
+      color: var(--ok);
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+    .nav-lesson.active .done-mark { color: var(--ok-bg); }
+    html[data-color-mode="dark"] .nav-lesson.active .done-mark { color: var(--ok); }
+
+    /* 中栏：阅读区 */
+    .center-pane {
+      padding: 26px 28px 60px;
+      min-width: 0;
+    }
+    .meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .meta-tags {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .m-pill {
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-weight: 650;
+      background: var(--panel-soft);
+      color: var(--ink2);
+    }
+    .m-pill.full {
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
+    }
+    .m-pill.unlocked {
+      background: var(--ok-bg);
+      color: var(--ok);
+    }
+
+    .guide-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .guide-row strong {
+      color: var(--gold-deep);
+    }
+    .guide-oneliner {
+      margin-top: 4px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--gold-line);
+      color: var(--ink);
+      font-weight: 650;
+    }
+
+    .copy-btn {
+      border: 1px solid var(--line-strong);
+      background: var(--panel);
+      color: var(--ink2);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-family: var(--sans);
+    }
+    .copy-btn:hover { background: var(--paper); color: var(--ink); }
+
+    /* 要点提纲卡片 */
+    .kp-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin: 14px 0 20px;
+    }
+    .kp-item {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 14px 16px;
+    }
+    .kp-item h3 {
+      margin: 0 0 6px !important;
+      font-size: 15px !important;
+      color: var(--ink);
+    }
+    .kp-item p {
+      margin: 0 !important;
+      font-size: 14.2px;
+      color: var(--ink2);
+      line-height: 1.72;
+    }
+
+    /* 容易踩的坑 */
+    .pitfall-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin: 14px 0 22px;
+    }
+    .pitfall-card {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-line);
+      border-radius: 11px;
+      padding: 14px 16px;
+    }
+    .pitfall-title {
+      font-size: 14.5px;
+      font-weight: 750;
+      color: var(--warn);
+      margin-bottom: 5px;
+    }
+    .pitfall-desc {
+      font-size: 14px;
+      color: var(--ink2);
+      line-height: 1.68;
+      margin: 0 !important;
+    }
+
+    /* 面试常怎么问 */
+    .qa-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 30px 0 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--line);
+    }
+    .qa-header-row h2 {
+      margin: 0 !important;
+      padding: 0 !important;
+      border: none !important;
+    }
+    .qa-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 26px;
+    }
+    .qa-card {
+      border: 1px solid var(--line-strong);
+      border-radius: 12px;
+      background: var(--panel);
+      overflow: hidden;
+      transition: box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    .qa-card.flash-hl {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px var(--blue-line);
+    }
+    .qa-top {
+      padding: 13px 16px;
+      background: var(--paper);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .qa-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+    .qa-source {
+      font-weight: 700;
+      color: var(--blue);
+      background: var(--blue-bg);
+      border: 1px solid var(--blue-line);
+      padding: 1px 8px;
+      border-radius: 5px;
+    }
+    .qa-toggle-txt {
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .qa-q {
+      font-size: 14.8px;
+      font-weight: 750;
+      color: var(--ink);
+      line-height: 1.55;
+    }
+    .qa-a {
+      padding: 14px 16px;
+      border-top: 1px solid var(--line);
+      font-size: 14.2px;
+      color: var(--ink2);
+      line-height: 1.76;
+      background: var(--panel);
+    }
+    .qa-card.folded .qa-a { display: none; }
+
+    /* 内嵌交互小算盘通用样式 */
+    .calc-box {
+      margin: 20px 0 24px;
+      background: var(--paper);
+      border: 1px solid var(--gold-line);
+      border-radius: 13px;
+      padding: 18px 20px;
+    }
+    .calc-hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .calc-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .calc-tag {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--gold-deep);
+      background: var(--gold-bg);
+      border: 1px solid var(--gold-line);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .calc-controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .ctrl-item {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 9px 11px;
+    }
+    .ctrl-item label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 650;
+      color: var(--ink2);
+      margin-bottom: 5px;
+    }
+    .ctrl-item select, .ctrl-item input[type="range"] {
+      width: 100%;
+      font-family: inherit;
+      font-size: 13px;
+    }
+    .ctrl-item select {
+      padding: 5px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--line-strong);
+      background: var(--paper);
+      color: var(--ink);
+      outline: none;
+    }
+    .bar-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .bar-row {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 9px 12px;
+    }
+    .bar-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 5px;
+    }
+    .bar-track {
+      height: 8px;
+      background: var(--panel-soft);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    /* 底部闭环卡片与上下节导航 */
+    .resume-bridge {
+      margin-top: 28px;
+      padding: 18px 20px;
+      border-radius: 13px;
+      background: var(--blue-bg);
+      border: 1px solid var(--blue-line);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .resume-bridge-info h3 {
+      font-size: 15.5px;
+      font-weight: 750;
+      color: var(--ink);
+      margin: 0 0 4px !important;
+    }
+    .resume-bridge-info p {
+      font-size: 13.5px;
+      color: var(--ink2);
+      margin: 0 !important;
+    }
+
+    .pager-nav {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 20px;
+    }
+    .pager-card {
+      padding: 13px 16px;
+      border-radius: 11px;
+      border: 1px solid var(--line-strong);
+      background: var(--paper);
+      text-decoration: none !important;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      cursor: pointer;
+    }
+    .pager-card:hover {
+      background: var(--gold-bg);
+      border-color: var(--gold-line);
+    }
+    .pager-dir {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .pager-title {
+      font-size: 13.8px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    /* 右栏：面经出处与重点标记 */
+    .right-sidebar {
+      position: sticky;
+      top: 56px;
+      height: calc(100vh - 56px);
+      overflow-y: auto;
+      padding: 20px 16px 36px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .side-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 15px 16px;
+    }
+    .side-card h3 {
+      font-size: 13.5px;
+      font-weight: 750;
+      color: var(--ink);
+      margin-bottom: 10px;
+    }
+    .mark-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .mark-btn {
+      width: 100%;
+      justify-content: flex-start;
+      padding: 8px 12px;
+      font-size: 13px;
+    }
+    .mark-btn.starred {
+      background: var(--gold-bg);
+      color: var(--gold-deep);
+      border-color: var(--gold);
+    }
+    .mark-btn.completed {
+      background: var(--ok-bg);
+      color: var(--ok);
+      border-color: var(--ok-line);
+    }
+    .source-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .source-item {
+      display: block;
+      padding: 9px 10px;
+      border-radius: 8px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      text-decoration: none !important;
+      cursor: pointer;
+    }
+    .source-item:hover {
+      border-color: var(--blue);
+      background: var(--blue-bg);
+    }
+    .source-org {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--blue);
+      display: block;
+      margin-bottom: 3px;
+    }
+    .source-q {
+      font-size: 12.5px;
+      color: var(--ink2);
+      line-height: 1.45;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .fav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.5px;
+    }
+    .fav-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: var(--paper);
+      color: var(--ink2);
+      text-decoration: none !important;
+      cursor: pointer;
+    }
+    .fav-link:hover {
+      background: var(--gold-bg);
+      color: var(--ink);
+    }
+
+    @media (max-width: 1180px) {
+      .reader-layout {
+        grid-template-columns: 280px minmax(0, 1fr);
+      }
+      .right-sidebar {
+        position: static;
+        height: auto;
+        grid-column: 2;
+        padding: 0 28px 40px;
+      }
+    }
+    @media (max-width: 840px) {
+      .reader-layout {
+        grid-template-columns: 1fr;
+      }
+      .left-sidebar {
+        position: static;
+        height: auto;
+        max-height: 360px;
+        border-right: none;
+        border-bottom: 1px solid var(--line);
+      }
+      .center-pane { padding: 18px 14px 32px; }
+      .doc-article { padding: 22px 18px 30px; }
+      .right-sidebar { grid-column: 1; padding: 0 14px 36px; }
+      .calc-controls, .pager-nav { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="header-mount"></div>
+
+  <div class="reader-layout">
+    <!-- 左栏：完整 8 册可搜索/可过滤目录树 -->
+    <aside class="left-sidebar">
+      <input type="search" id="tree-search" class="search-box" placeholder="搜索章节号或关键词（如 MLA / TWIN / 缓存）">
+      <div class="filter-pills" id="track-pills">
+        <button type="button" class="fp-btn active" data-track="all" id="fp-btn-all">全部课程</button>
+        <button type="button" class="fp-btn" data-track="llm">大模型 Agent</button>
+        <button type="button" class="fp-btn" data-track="sra">搜广推</button>
+      </div>
+      <div class="tree-toolbar">
+        <span id="tree-count-label">加载目录中...</span>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="link-btn" id="btn-only-star">只看重点★</button>
+          <button type="button" class="link-btn" id="btn-toggle-all">全部展开</button>
+        </div>
+      </div>
+      <div id="catalog-tree"></div>
+    </aside>
+
+    <!-- 中栏：课件阅读主区域 -->
+    <main class="center-pane" id="center-pane">
+      <article class="doc-article" id="doc-article"></article>
+    </main>
+
+    <!-- 右栏：面经原题出处 + 学员个人重点开关 -->
+    <aside class="right-sidebar">
+      <div class="side-card">
+        <h3>个人学习进度与重点标记</h3>
+        <div class="mark-btns">
+          <button type="button" class="btn btn-outline mark-btn" id="btn-star-current">☆ 加入我的重点复习清单</button>
+          <button type="button" class="btn btn-outline mark-btn" id="btn-done-current">○ 标记本节已读完</button>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5;">
+          标记结果保存在当前浏览器，考前可在左栏点“只看重点★”集中快速过一遍。
+        </p>
+      </div>
+
+      <div class="side-card">
+        <h3>本节对应大厂面经原题出处</h3>
+        <div class="source-list" id="right-sources"></div>
+      </div>
+
+      <div class="side-card">
+        <h3>我的重点复习清单 (<span id="fav-count">0</span>)</h3>
+        <div class="fav-list" id="fav-list"></div>
+      </div>
+
+      <div class="side-card">
+        <h3>学习闭环快捷入口</h3>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <a class="btn btn-subtle" id="right-resume-btn" href="./workbench.html?view=projects" style="width:100%;justify-content:flex-start;">
+            → 去小钻工作台看对应项目怎么改
+          </a>
+          <a class="btn btn-outline" id="right-interview-btn" href="./workbench.html?view=interview" style="width:100%;justify-content:flex-start;">
+            → 去小钻工作台练口述稿与真题
+          </a>
+          <a class="btn btn-outline" href="./index.html" style="width:100%;justify-content:flex-start;">
+            ← 返回导流首页与双支柱总览
+          </a>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script src="./assets/catalog.js"></script>
+  <script src="./assets/lessons_data.js"></script>
+  <script>
+    (function() {
+      document.getElementById("header-mount").innerHTML = window.renderSiteHeader("courses");
+
+      var catalog = window.YW_CATALOG;
+      var lessonsMap = window.YW_LESSONS || {};
+      var totalVolsCount = (catalog.meta && catalog.meta.totalVolumes) || catalog.volumes.length;
+      var fpAllBtn = document.getElementById("fp-btn-all");
+      if (fpAllBtn) fpAllBtn.textContent = "全部 " + totalVolsCount + " 册";
+
+      // 展平目录顺序用于上下节导航和索引查找
+      var flatLessons = [];
+      var metaIndex = {};
+      for (var vi = 0; vi < catalog.volumes.length; vi++) {
+        var vol = catalog.volumes[vi];
+        for (var ci = 0; ci < vol.chapters.length; ci++) {
+          var ch = vol.chapters[ci];
+          for (var li = 0; li < ch.lessons.length; li++) {
+            var item = ch.lessons[li];
+            var record = {
+              id: item.id,
+              title: item.title,
+              status: item.status,
+              mins: item.mins || 20,
+              tag: item.tag || "",
+              resumeCase: item.resumeCase || "rec_rankmixer",
+              volId: vol.id,
+              volNum: vol.num,
+              volTitle: vol.title,
+              tracks: vol.tracks,
+              chNum: ch.num,
+              chTitle: ch.title,
+              flatIdx: flatLessons.length
+            };
+            flatLessons.push(record);
+            metaIndex[item.id] = record;
+          }
+        }
+      }
+
+      // 本地存储：重点星标与已读记录
+      function loadSet(key, defaults) {
+        try {
+          var raw = localStorage.getItem(key);
+          if (raw) {
+            var arr = JSON.parse(raw);
+            if (Array.isArray(arr)) return arr;
+          }
+        } catch (e) {}
+        return defaults.slice();
+      }
+      function saveSet(key, arr) {
+        try { localStorage.setItem(key, JSON.stringify(arr)); } catch (e) {}
+      }
+
+      var starredIds = loadSet("yw_starred_lessons_v1", ["2.2", "7.1", "9.2"]);
+      var doneIds = loadSet("yw_done_lessons_v1", []);
+
+      // 当前视图状态
+      var params = new URLSearchParams(window.location.search);
+      var initialLesson = params.get("lesson");
+      var currentLessonId = (initialLesson && metaIndex[initialLesson]) ? initialLesson : "2.2";
+      var currentTrack = params.get("track") || "all";
+      if (["all", "llm", "sra"].indexOf(currentTrack) === -1) currentTrack = "all";
+      var searchKeyword = "";
+      var onlyStarFilter = false;
+      var collapsedVols = {};
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      // 渲染左栏目录树
+      function renderTree() {
+        var kw = searchKeyword.trim().toLowerCase();
+        var visibleCount = 0;
+        var treeHtml = [];
+
+        for (var v = 0; v < catalog.volumes.length; v++) {
+          var vol = catalog.volumes[v];
+          if (currentTrack !== "all" && vol.tracks.indexOf(currentTrack) === -1) {
+            continue;
+          }
+
+          var chBlocks = [];
+          var volHasCurrent = false;
+
+          for (var c = 0; c < vol.chapters.length; c++) {
+            var ch = vol.chapters[c];
+            var lesHtml = [];
+            for (var l = 0; l < ch.lessons.length; l++) {
+              var les = ch.lessons[l];
+              var isStarred = starredIds.indexOf(les.id) !== -1;
+              var isDone = doneIds.indexOf(les.id) !== -1;
+              if (onlyStarFilter && !isStarred) continue;
+
+              if (kw) {
+                var hay = (les.id + " " + les.title + " " + ch.title + " " + (les.tag || "")).toLowerCase();
+                if (hay.indexOf(kw) === -1) continue;
+              }
+
+              visibleCount++;
+              var isActive = (les.id === currentLessonId);
+              if (isActive) volHasCurrent = true;
+
+              lesHtml.push(
+                '<a class="nav-lesson ' + (isActive ? 'active' : '') + '" data-lesson-id="' + escapeHtml(les.id) + '" href="./courses.html?lesson=' + encodeURIComponent(les.id) + '">' +
+                  '<span class="nav-lesson-left">' +
+                    '<span class="nav-id">' + escapeHtml(les.id) + '</span>' +
+                    '<span>' + escapeHtml(les.title) + '</span>' +
+                  '</span>' +
+                  '<span class="nav-badges">' +
+                    (isDone ? '<span class="done-mark" title="已读">✓</span>' : '') +
+                    (isStarred ? '<span class="star-mark" title="重点标记">★</span>' : '') +
+                    (les.status === "full" ? '<span class="badge-full">完整样章</span>' : '') +
+                  '</span>' +
+                '</a>'
+              );
+            }
+            if (lesHtml.length > 0) {
+              chBlocks.push(
+                '<div class="ch-block">' +
+                  '<div class="ch-label">' + escapeHtml(ch.num + " · " + ch.title) + '</div>' +
+                  lesHtml.join("") +
+                '</div>'
+              );
+            }
+          }
+
+          if (chBlocks.length === 0) continue;
+
+          // 搜索中、过滤重点中或包含当前选中课时强制展开该册
+          var isCollapsed = !kw && !onlyStarFilter && !volHasCurrent && !!collapsedVols[vol.id];
+          treeHtml.push(
+            '<div class="vol-group ' + (isCollapsed ? 'collapsed' : '') + '" data-vol-id="' + escapeHtml(vol.id) + '">' +
+              '<button type="button" class="vol-hd" data-toggle-vol="' + escapeHtml(vol.id) + '">' +
+                '<span>' +
+                  '<span class="vol-hd-num">' + escapeHtml(vol.num) + '</span>' +
+                  '<span class="vol-hd-title">' + escapeHtml(vol.title) + '</span>' +
+                '</span>' +
+                '<span class="vol-arrow">▼</span>' +
+              '</button>' +
+              '<div class="vol-body">' + chBlocks.join("") + '</div>' +
+            '</div>'
+          );
+        }
+
+        var container = document.getElementById("catalog-tree");
+        if (treeHtml.length === 0) {
+          container.innerHTML = '<div style="padding:18px 10px;text-align:center;font-size:13px;color:var(--muted);">没有找到匹配的课节，可清空搜索词或切换方向查看。</div>';
+        } else {
+          container.innerHTML = treeHtml.join("\n");
+        }
+        document.getElementById("tree-count-label").textContent = visibleCount + " 节已解锁可看";
+      }
+
+      // 挂载 2.2 专属：KV 缓存显存对比交互小算盘
+      function mountKvCalc(slotEl) {
+        if (!slotEl) return;
+        slotEl.innerHTML = [
+          '<div class="calc-box">',
+          '  <div class="calc-hd">',
+          '    <span class="calc-title">动手算一笔：KV 缓存显存对比小算盘（BF16 精度，单头维度 128，查询头 32）</span>',
+          '    <span class="calc-tag">交互验算 · 2.2 配套</span>',
+          '  </div>',
+          '  <div class="calc-controls">',
+          '    <div class="ctrl-item">',
+          '      <label><span>模型层数 L</span><strong id="kv-lbl-l">32 层</strong></label>',
+          '      <select id="kv-sel-l">',
+          '        <option value="32" selected>32 层（7B~8B 规模）</option>',
+          '        <option value="61">61 层（DeepSeek-V3 规模）</option>',
+          '        <option value="80">80 层（70B 规模）</option>',
+          '      </select>',
+          '    </div>',
+          '    <div class="ctrl-item">',
+          '      <label><span>单请求上下文 S</span><strong id="kv-lbl-s">4,096</strong></label>',
+          '      <select id="kv-sel-s">',
+          '        <option value="4096" selected>4K (4,096 tokens)</option>',
+          '        <option value="16384">16K (16,384 tokens)</option>',
+          '        <option value="32768">32K (32,768 tokens)</option>',
+          '        <option value="131072">128K (131,072 tokens)</option>',
+          '      </select>',
+          '    </div>',
+          '    <div class="ctrl-item">',
+          '      <label><span>并发请求数 B</span><strong id="kv-lbl-b">16 并发</strong></label>',
+          '      <select id="kv-sel-b">',
+          '        <option value="1">1 个请求（本地单测）</option>',
+          '        <option value="8">8 个并发请求</option>',
+          '        <option value="16" selected>16 个并发请求</option>',
+          '        <option value="32">32 个并发请求</option>',
+          '        <option value="64">64 个并发请求</option>',
+          '      </select>',
+          '    </div>',
+          '  </div>',
+          '  <div class="bar-rows" id="kv-bars"></div>',
+          '</div>'
+        ].join("\n");
+
+        function updateKv() {
+          var L = parseInt(document.getElementById("kv-sel-l").value, 10);
+          var S = parseInt(document.getElementById("kv-sel-s").value, 10);
+          var B = parseInt(document.getElementById("kv-sel-b").value, 10);
+          document.getElementById("kv-lbl-l").textContent = L + " 层";
+          document.getElementById("kv-lbl-s").textContent = S.toLocaleString();
+          document.getElementById("kv-lbl-b").textContent = B + " 并发";
+
+          var totalTokens = L * S * B;
+          var bytesToGB = 1024 * 1024 * 1024;
+          var specs = [
+            { name: "MHA（32 个独立 KV 头）", elems: 2 * 32 * 128, color: "var(--danger)" },
+            { name: "GQA-4（4 组共享 KV 头）", elems: 2 * 4 * 128, color: "var(--blue)" },
+            { name: "MLA（512 潜向量 + 64 解耦位置键）", elems: 512 + 64, color: "var(--ok)" },
+            { name: "MQA（全头共用 1 组 KV，易掉点）", elems: 2 * 1 * 128, color: "var(--gold)" }
+          ];
+          var mhaBytes = totalTokens * specs[0].elems * 2;
+          var rowsHtml = [];
+          for (var i = 0; i < specs.length; i++) {
+            var bytes = totalTokens * specs[i].elems * 2;
+            var gb = bytes / bytesToGB;
+            var pct = (bytes / mhaBytes) * 100;
+            var saved = 100 - pct;
+            var oomWarn = gb > 60 ? ' <span class="rt-red">（单张 80G 卡装不下！）</span>' : '';
+            rowsHtml.push(
+              '<div class="bar-row">' +
+                '<div class="bar-top">' +
+                  '<span><strong>' + specs[i].name + '</strong>' + oomWarn + '</span>' +
+                  '<span><strong>' + gb.toFixed(2) + ' GB</strong>' +
+                    (i === 0 ? ' <span class="rt-muted">(基准)</span>' : ' <span class="rt-blue">(省 ' + saved.toFixed(1) + '%)</span>') +
+                  '</span>' +
+                '</div>' +
+                '<div class="bar-track"><div class="bar-fill" style="width:' + Math.max(pct, 1.5).toFixed(1) + '%;background:' + specs[i].color + ';"></div></div>' +
+              '</div>'
+            );
+          }
+          document.getElementById("kv-bars").innerHTML = rowsHtml.join("");
+        }
+
+        document.getElementById("kv-sel-l").addEventListener("change", updateKv);
+        document.getElementById("kv-sel-s").addEventListener("change", updateKv);
+        document.getElementById("kv-sel-b").addEventListener("change", updateKv);
+        updateKv();
+      }
+
+      // 挂载 7.1 专属：序列长度耗时与 DIN 去 Softmax 权重小算盘
+      function mountSeqDinCalc(slotEl) {
+        if (!slotEl) return;
+        slotEl.innerHTML = [
+          '<div class="calc-box">',
+          '  <div class="calc-hd">',
+          '    <span class="calc-title">动手算两笔：万级序列线上耗时账 & DIN 为什么不用 Softmax 小算盘</span>',
+          '    <span class="calc-tag">交互验算 · 7.1 配套</span>',
+          '  </div>',
+          '  <div class="calc-controls" style="grid-template-columns:1fr 1fr 1fr;">',
+          '    <div class="ctrl-item">',
+          '      <label><span>用户历史序列长度 L</span><strong id="seq-lbl-l">10,000</strong></label>',
+          '      <select id="seq-sel-l">',
+          '        <option value="50">50 条（传统截断）</option>',
+          '        <option value="500">500 条（中期序列）</option>',
+          '        <option value="2000">2,000 条（长序列）</option>',
+          '        <option value="10000" selected>10,000 条（万级序列）</option>',
+          '      </select>',
+          '    </div>',
+          '    <div class="ctrl-item">',
+          '      <label><span>单请求精排候选数 C</span><strong id="seq-lbl-c">500</strong></label>',
+          '      <select id="seq-sel-c">',
+          '        <option value="200">200 个候选</option>',
+          '        <option value="500" selected>500 个候选</option>',
+          '        <option value="1000">1,000 个候选</option>',
+          '      </select>',
+          '    </div>',
+          '    <div class="ctrl-item">',
+          '      <label><span>对比用户历史画像</span><strong>点选看权重差异</strong></label>',
+          '      <select id="seq-sel-user">',
+          '        <option value="zero" selected>零兴趣路人：全看美妆 [-3, -3, -3]</option>',
+          '        <option value="heavy">重度外设买家：[+3.0, +2.0, +1.0]</option>',
+          '        <option value="light">轻度偶发点击：[+0.8, -2.0, -2.5]</option>',
+          '      </select>',
+          '    </div>',
+          '  </div>',
+          '  <div class="bar-rows" id="seq-calc-output"></div>',
+          '</div>'
+        ].join("\n");
+
+        function silu(x) { return x / (1 + Math.exp(-x)); }
+
+        function updateSeqCalc() {
+          var L = parseInt(document.getElementById("seq-sel-l").value, 10);
+          var C = parseInt(document.getElementById("seq-sel-c").value, 10);
+          var userMode = document.getElementById("seq-sel-user").value;
+          document.getElementById("seq-lbl-l").textContent = L.toLocaleString();
+          document.getElementById("seq-lbl-c").textContent = C.toLocaleString();
+
+          var pairs = L * C;
+          var dinMs = 0.6 + pairs * 0.000024;
+          var twinMs = 0.9 + pairs * 0.0000005 + (Math.min(L, 50) * C) * 0.000024;
+
+          var scores = userMode === "heavy" ? [3.0, 2.0, 1.0] : (userMode === "light" ? [0.8, -2.0, -2.5] : [-3.0, -3.0, -3.0]);
+          var maxS = Math.max.apply(null, scores);
+          var exps = scores.map(function(s) { return Math.exp(s - maxS); });
+          var sumExp = exps[0] + exps[1] + exps[2];
+          var smWeights = exps.map(function(e) { return (e / sumExp).toFixed(2); });
+          var rawWeights = scores.map(function(s) { return Math.max(0, silu(s)).toFixed(2); });
+          var rawSum = rawWeights.reduce(function(acc, v) { return acc + parseFloat(v); }, 0).toFixed(2);
+
+          document.getElementById("seq-calc-output").innerHTML = [
+            '<div class="bar-row">',
+            '  <div class="bar-top">',
+            '    <span><strong>① 耗时账：直接硬跑交叉 DIN</strong>（共算 ' + pairs.toLocaleString() + ' 次交叉打分）</span>',
+            '    <span>' + (dinMs > 25 ? '<strong class="rt-red">~' + dinMs.toFixed(1) + ' ms（严重超 25ms 预算！）</strong>' : '<strong>~' + dinMs.toFixed(1) + ' ms</strong>') + '</span>',
+            '  </div>',
+            '  <div class="bar-top" style="margin-bottom:0;padding-top:4px;border-top:1px dashed var(--line);">',
+            '    <span><strong>② 耗时账：TWIN 预缓存历史 Key 投影 + Top-50 精算</strong></span>',
+            '    <span><strong class="rt-blue">~' + twinMs.toFixed(1) + ' ms（线上稳跑）</strong></span>',
+            '  </div>',
+            '</div>',
+            '<div class="bar-row">',
+            '  <div class="bar-top">',
+            '    <span><strong>③ 权重账（候选“机械键盘”，历史打分 [' + scores.join(", ") + ']）：套 Softmax</strong></span>',
+            '    <span>权重 <code>[' + smWeights.join(", ") + ']</code> &rarr; <strong class="rt-red">总和恒为 1.00</strong>（零兴趣也被硬凑成 1）</span>',
+            '  </div>',
+            '  <div class="bar-top" style="margin-bottom:0;padding-top:4px;border-top:1px dashed var(--line);">',
+            '    <span><strong>④ 权重账：不套 Softmax（点式激活截断后）</strong></span>',
+            '    <span>权重 <code>[' + rawWeights.join(", ") + ']</code> &rarr; <strong class="rt-blue">兴趣总强度 = ' + rawSum + '</strong>（真买家与路人一眼分清）</span>',
+            '  </div>',
+            '</div>'
+          ].join("\n");
+        }
+
+        document.getElementById("seq-sel-l").addEventListener("change", updateSeqCalc);
+        document.getElementById("seq-sel-c").addEventListener("change", updateSeqCalc);
+        document.getElementById("seq-sel-user").addEventListener("change", updateSeqCalc);
+        updateSeqCalc();
+      }
+
+      // 绑定中栏代码块一键复制
+      function bindCopyButtons(rootEl) {
+        var btns = rootEl.querySelectorAll(".copy-btn");
+        for (var i = 0; i < btns.length; i++) {
+          btns[i].addEventListener("click", function() {
+            var btn = this;
+            var card = btn.closest(".code-card");
+            var codeEl = card ? card.querySelector("code") : null;
+            if (!codeEl) return;
+            var text = codeEl.textContent || "";
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(function() {
+                btn.textContent = "已复制 ✓";
+                setTimeout(function() { btn.textContent = "复制代码"; }, 1600);
+              });
+            } else {
+              var ta = document.createElement("textarea");
+              ta.value = text;
+              document.body.appendChild(ta);
+              ta.select();
+              try { document.execCommand("copy"); btn.textContent = "已复制 ✓"; } catch (e) {}
+              document.body.removeChild(ta);
+              setTimeout(function() { btn.textContent = "复制代码"; }, 1600);
+            }
+          });
+        }
+      }
+
+      // 渲染右栏状态、真题出处列表与重点清单
+      function renderRightSidebar(meta, data) {
+        var starBtn = document.getElementById("btn-star-current");
+        var isStarred = starredIds.indexOf(meta.id) !== -1;
+        starBtn.textContent = isStarred ? "★ 已在重点复习清单（点击移出）" : "☆ 加入我的重点复习清单";
+        starBtn.classList.toggle("starred", isStarred);
+
+        var doneBtn = document.getElementById("btn-done-current");
+        var isDone = doneIds.indexOf(meta.id) !== -1;
+        doneBtn.textContent = isDone ? "✓ 本节已标记读完" : "○ 标记本节已读完";
+        doneBtn.classList.toggle("completed", isDone);
+
+        // 真题出处
+        var interviews = (data && data.interviews) ? data.interviews : [];
+        var srcHtml = [];
+        for (var i = 0; i < interviews.length; i++) {
+          srcHtml.push(
+            '<a class="source-item" data-jump-qa="qa-item-' + i + '">' +
+              '<span class="source-org">' + escapeHtml(interviews[i].source) + '</span>' +
+              '<span class="source-q">' + escapeHtml(interviews[i].q) + '</span>' +
+            '</a>'
+          );
+        }
+        document.getElementById("right-sources").innerHTML = srcHtml.join("") || '<span class="rt-muted">暂无记录</span>';
+
+        // 我的重点收藏夹
+        document.getElementById("fav-count").textContent = String(starredIds.length);
+        var favHtml = [];
+        for (var s = 0; s < starredIds.length; s++) {
+          var m = metaIndex[starredIds[s]];
+          if (!m) continue;
+          favHtml.push(
+            '<a class="fav-link" data-lesson-id="' + escapeHtml(m.id) + '" href="./courses.html?lesson=' + encodeURIComponent(m.id) + '">' +
+              '<span><strong>' + escapeHtml(m.id) + '</strong> ' + escapeHtml(m.title) + '</span>' +
+              '<span class="star-mark">★</span>' +
+            '</a>'
+          );
+        }
+        document.getElementById("fav-list").innerHTML = favHtml.length
+          ? favHtml.join("")
+          : '<span class="rt-muted">暂未标记重点，可点击上方星标收集考前必看小节。</span>';
+
+        // 右栏关联小钻求职工作台链接
+        var rCase = (data && data.resumeLink && data.resumeLink.caseId) ? data.resumeLink.caseId : meta.resumeCase;
+        document.getElementById("right-resume-btn").setAttribute("href", "./workbench.html?view=projects&case=" + encodeURIComponent(rCase));
+        var rightIntBtn = document.getElementById("right-interview-btn");
+        if (rightIntBtn) {
+          rightIntBtn.setAttribute("href", "./workbench.html?view=interview&case=" + encodeURIComponent(rCase));
+        }
+      }
+
+      // 渲染中栏完整课件内容
+      function renderLesson(lessonId, pushHistory) {
+        var meta = metaIndex[lessonId] || metaIndex["2.2"];
+        currentLessonId = meta.id;
+        var data = lessonsMap[meta.id] || {};
+        var isFull = (data.type === "full");
+
+        document.title = meta.id + " " + meta.title + " · Prism 统一课程（跃维求职）";
+        if (pushHistory && window.history && window.history.pushState) {
+          var nextUrl = "./courses.html?lesson=" + encodeURIComponent(meta.id);
+          window.history.pushState({ lesson: meta.id }, "", nextUrl);
+        }
+
+        // 导读框
+        var guide = data.guide || {};
+        var canAnswerHtml = "";
+        if (Array.isArray(guide.canAnswer) && guide.canAnswer.length > 0) {
+          var lis = [];
+          for (var a = 0; a < guide.canAnswer.length; a++) {
+            lis.push("<li>" + escapeHtml(guide.canAnswer[a]) + "</li>");
+          }
+          canAnswerHtml = '<div class="guide-row"><strong>读完你能答清：</strong><ul style="margin:4px 0 4px 18px;">' + lis.join("") + '</ul></div>';
+        }
+
+        var trackText = (meta.tracks.indexOf("llm") !== -1 && meta.tracks.indexOf("sra") !== -1)
+          ? "大模型 Agent × 搜广推公共课"
+          : (meta.tracks.indexOf("llm") !== -1 ? "大模型 Agent 核心课" : "搜广推核心课");
+
+        var mainParts = [];
+        mainParts.push(
+          '<div class="meta-bar">' +
+            '<div class="breadcrumb" style="margin:0;">' +
+              escapeHtml(meta.volNum + " · " + meta.chNum + " " + meta.chTitle + " · " + meta.id) +
+            '</div>' +
+            '<div class="meta-tags">' +
+              '<span class="m-pill ' + (isFull ? 'full' : 'unlocked') + '">' +
+                (isFull ? '完整代表样章' : '核心要点提纲（已解锁）') +
+              '</span>' +
+              (meta.tag ? '<span class="m-pill">' + escapeHtml(meta.tag) + '</span>' : '') +
+              '<span class="m-pill">' + escapeHtml(trackText) + '</span>' +
+              '<span class="m-pill">约 ' + meta.mins + ' 分钟</span>' +
+            '</div>' +
+          '</div>' +
+          '<h1 class="doc-title">' + escapeHtml(meta.id + " " + meta.title) + '</h1>'
+        );
+
+        // 导读 Callout
+        mainParts.push(
+          '<div class="callout callout-guide">' +
+            '<div class="callout-ic">📖</div>' +
+            '<div class="callout-body guide-grid">' +
+              '<div class="guide-row"><strong>这一节讲什么：</strong>' + escapeHtml(guide.what || "") + '</div>' +
+              canAnswerHtml +
+              '<div class="guide-oneliner">一句话记住：' + escapeHtml(guide.oneLiner || "") + '</div>' +
+            '</div>' +
+          '</div>'
+        );
+
+        mainParts.push('<div class="doc-content">');
+
+        if (isFull) {
+          mainParts.push(data.bodyHtml || "");
+        } else {
+          // 渲染扎实的要点提纲 + 关键结论速览
+          var kps = data.keyPoints || [];
+          var kpCards = [];
+          for (var k = 0; k < kps.length; k++) {
+            kpCards.push(
+              '<div class="kp-item">' +
+                '<h3>' + (k + 1) + '. ' + escapeHtml(kps[k].title) + '</h3>' +
+                '<p>' + escapeHtml(kps[k].detail) + '</p>' +
+              '</div>'
+            );
+          }
+          mainParts.push('<h2>1. 本节核心要点提纲</h2><div class="kp-list">' + kpCards.join("") + '</div>');
+
+          var takes = data.takeaways || [];
+          if (takes.length > 0) {
+            var tLis = [];
+            for (var t = 0; t < takes.length; t++) {
+              tLis.push("<li>" + escapeHtml(takes[t]) + "</li>");
+            }
+            mainParts.push(
+              '<h2>2. 关键结论速览</h2>' +
+              '<div class="callout callout-note">' +
+                '<div class="callout-ic">💡</div>' +
+                '<div class="callout-body"><ul style="margin:0 0 0 18px;">' + tLis.join("") + '</ul></div>' +
+              '</div>'
+            );
+          }
+        }
+
+        // 容易踩的坑（完整课配备）
+        if (Array.isArray(data.pitfalls) && data.pitfalls.length > 0) {
+          var pfHtml = [];
+          for (var p = 0; p < data.pitfalls.length; p++) {
+            pfHtml.push(
+              '<div class="pitfall-card">' +
+                '<div class="pitfall-title">坑 ' + (p + 1) + '：' + escapeHtml(data.pitfalls[p].title) + '</div>' +
+                '<p class="pitfall-desc">' + escapeHtml(data.pitfalls[p].desc) + '</p>' +
+              '</div>'
+            );
+          }
+          mainParts.push('<h2>容易踩的坑（线上不报错但暗中掉点）</h2><div class="pitfall-list">' + pfHtml.join("") + '</div>');
+        }
+
+        // 面试常怎么问（全部课节均配备）
+        var qas = data.interviews || [];
+        if (qas.length > 0) {
+          var qaCards = [];
+          for (var q = 0; q < qas.length; q++) {
+            qaCards.push(
+              '<div class="qa-card" id="qa-item-' + q + '">' +
+                '<div class="qa-top" data-toggle-qa="' + q + '">' +
+                  '<div class="qa-meta">' +
+                    '<span class="qa-source">' + escapeHtml(qas[q].source) + '</span>' +
+                    '<span class="qa-toggle-txt">点击收起/展开参考回答</span>' +
+                  '</div>' +
+                  '<div class="qa-q">Q' + (q + 1) + '：' + escapeHtml(qas[q].q) + '</div>' +
+                '</div>' +
+                '<div class="qa-a"><strong>平实口述参考：</strong>' + escapeHtml(qas[q].a) + '</div>' +
+              '</div>'
+            );
+          }
+          mainParts.push(
+            '<div class="qa-header-row">' +
+              '<h2>面试常怎么问（真题与平实口述参考）</h2>' +
+              '<button type="button" class="btn btn-outline" id="btn-fold-all-qa" style="padding:4px 10px;font-size:12px;">收起全部答案先自测</button>' +
+            '</div>' +
+            '<div class="qa-list">' + qaCards.join("") + '</div>'
+          );
+        }
+
+        // 底部闭环：跳转小钻求职工作台
+        var rCaseId = (data.resumeLink && data.resumeLink.caseId) ? data.resumeLink.caseId : (meta.resumeCase || "rec_rankmixer");
+        var rDesc = (data.resumeLink && data.resumeLink.desc)
+          ? data.resumeLink.desc
+          : "对照看看本节知识点写进简历项目后怎么呈现业务基线、收益指标与工程代价。";
+        mainParts.push(
+          '<div class="resume-bridge">' +
+            '<div class="resume-bridge-info">' +
+              '<h3>把这一节学到的细节写进你的一页纸简历项目里</h3>' +
+              '<p>' + escapeHtml(rDesc) + '</p>' +
+            '</div>' +
+            '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
+              '<a class="btn btn-primary" href="./workbench.html?view=projects&case=' + encodeURIComponent(rCaseId) + '">' +
+                '去小钻求职工作台，看这个技术点在简历项目里怎么改 →' +
+              '</a>' +
+              '<a class="btn btn-outline" href="./workbench.html?view=interview&case=' + encodeURIComponent(rCaseId) + '">' +
+                '练对应口述稿与公司真题 →' +
+              '</a>' +
+            '</div>' +
+          '</div>'
+        );
+
+        // 上一节 / 下一节导航
+        var prevRec = meta.flatIdx > 0 ? flatLessons[meta.flatIdx - 1] : null;
+        var nextRec = meta.flatIdx < flatLessons.length - 1 ? flatLessons[meta.flatIdx + 1] : null;
+        mainParts.push(
+          '<div class="pager-nav">' +
+            (prevRec
+              ? '<a class="pager-card" data-lesson-id="' + escapeHtml(prevRec.id) + '" href="./courses.html?lesson=' + encodeURIComponent(prevRec.id) + '">' +
+                  '<span class="pager-dir">← 上一节（' + escapeHtml(prevRec.volNum) + '）</span>' +
+                  '<span class="pager-title">' + escapeHtml(prevRec.id + " " + prevRec.title) + '</span>' +
+                '</a>'
+              : '<div></div>') +
+            (nextRec
+              ? '<a class="pager-card" style="text-align:right;" data-lesson-id="' + escapeHtml(nextRec.id) + '" href="./courses.html?lesson=' + encodeURIComponent(nextRec.id) + '">' +
+                  '<span class="pager-dir">下一节（' + escapeHtml(nextRec.volNum) + '） →</span>' +
+                  '<span class="pager-title">' + escapeHtml(nextRec.id + " " + nextRec.title) + '</span>' +
+                '</a>'
+              : '<div></div>') +
+          '</div>'
+        );
+
+        mainParts.push('</div>'); // close .doc-content
+
+        var articleEl = document.getElementById("doc-article");
+        articleEl.innerHTML = mainParts.join("\n");
+
+        // 挂载内嵌小算盘（2.2 与 7.1）
+        var widgetSlot = document.getElementById("widget-slot");
+        if (data.widget === "kv_calc") {
+          mountKvCalc(widgetSlot);
+        } else if (data.widget === "seq_din_calc") {
+          mountSeqDinCalc(widgetSlot);
+        }
+
+        bindCopyButtons(articleEl);
+
+        // 绑定面试题展开收起
+        var foldAllBtn = document.getElementById("btn-fold-all-qa");
+        if (foldAllBtn) {
+          foldAllBtn.addEventListener("click", function() {
+            var cards = articleEl.querySelectorAll(".qa-card");
+            var anyOpen = false;
+            for (var i = 0; i < cards.length; i++) {
+              if (!cards[i].classList.contains("folded")) anyOpen = true;
+            }
+            for (var j = 0; j < cards.length; j++) {
+              cards[j].classList.toggle("folded", anyOpen);
+            }
+            foldAllBtn.textContent = anyOpen ? "展开全部参考答案" : "收起全部答案先自测";
+          });
+        }
+
+        renderTree();
+        renderRightSidebar(meta, data);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      // 事件委托：点击目录/收藏/上下节无缝切换
+      document.addEventListener("click", function(e) {
+        var lessonLink = e.target.closest("[data-lesson-id]");
+        if (lessonLink && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+          e.preventDefault();
+          var targetId = lessonLink.getAttribute("data-lesson-id");
+          if (targetId && metaIndex[targetId]) {
+            renderLesson(targetId, true);
+          }
+          return;
+        }
+
+        var volToggle = e.target.closest("[data-toggle-vol]");
+        if (volToggle) {
+          var vId = volToggle.getAttribute("data-toggle-vol");
+          var grp = volToggle.closest(".vol-group");
+          var nowCollapsed = !grp.classList.contains("collapsed");
+          grp.classList.toggle("collapsed", nowCollapsed);
+          collapsedVols[vId] = nowCollapsed;
+          return;
+        }
+
+        var qaToggle = e.target.closest("[data-toggle-qa]");
+        if (qaToggle) {
+          var card = qaToggle.closest(".qa-card");
+          if (card) card.classList.toggle("folded");
+          return;
+        }
+
+        var jumpQa = e.target.closest("[data-jump-qa]");
+        if (jumpQa) {
+          e.preventDefault();
+          var domId = jumpQa.getAttribute("data-jump-qa");
+          var targetCard = document.getElementById(domId);
+          if (targetCard) {
+            targetCard.classList.remove("folded");
+            targetCard.scrollIntoView({ behavior: "smooth", block: "center" });
+            targetCard.classList.add("flash-hl");
+            setTimeout(function() { targetCard.classList.remove("flash-hl"); }, 1400);
+          }
+        }
+      });
+
+      // 搜索与求职方向过滤
+      document.getElementById("tree-search").addEventListener("input", function() {
+        searchKeyword = this.value || "";
+        renderTree();
+      });
+
+      var trackBtns = document.querySelectorAll("#track-pills .fp-btn");
+      for (var t = 0; t < trackBtns.length; t++) {
+        if (trackBtns[t].getAttribute("data-track") === currentTrack) {
+          for (var x = 0; x < trackBtns.length; x++) trackBtns[x].classList.remove("active");
+          trackBtns[t].classList.add("active");
+        }
+        trackBtns[t].addEventListener("click", function() {
+          for (var j = 0; j < trackBtns.length; j++) trackBtns[j].classList.remove("active");
+          this.classList.add("active");
+          currentTrack = this.getAttribute("data-track");
+          renderTree();
+        });
+      }
+
+      document.getElementById("btn-only-star").addEventListener("click", function() {
+        onlyStarFilter = !onlyStarFilter;
+        this.textContent = onlyStarFilter ? "显示全部" : "只看重点★";
+        renderTree();
+      });
+
+      var allCollapsedFlag = false;
+      document.getElementById("btn-toggle-all").addEventListener("click", function() {
+        allCollapsedFlag = !allCollapsedFlag;
+        for (var i = 0; i < catalog.volumes.length; i++) {
+          collapsedVols[catalog.volumes[i].id] = allCollapsedFlag;
+        }
+        this.textContent = allCollapsedFlag ? "全部展开" : "全部收起";
+        renderTree();
+      });
+
+      // 右栏标记重点与已读按钮
+      document.getElementById("btn-star-current").addEventListener("click", function() {
+        var idx = starredIds.indexOf(currentLessonId);
+        if (idx === -1) {
+          starredIds.push(currentLessonId);
+        } else {
+          starredIds.splice(idx, 1);
+        }
+        saveSet("yw_starred_lessons_v1", starredIds);
+        renderTree();
+        renderRightSidebar(metaIndex[currentLessonId], lessonsMap[currentLessonId]);
+      });
+
+      document.getElementById("btn-done-current").addEventListener("click", function() {
+        var idx = doneIds.indexOf(currentLessonId);
+        if (idx === -1) {
+          doneIds.push(currentLessonId);
+        } else {
+          doneIds.splice(idx, 1);
+        }
+        saveSet("yw_done_lessons_v1", doneIds);
+        renderTree();
+        renderRightSidebar(metaIndex[currentLessonId], lessonsMap[currentLessonId]);
+      });
+
+      // 浏览器前进后退同步
+      window.addEventListener("popstate", function() {
+        var p = new URLSearchParams(window.location.search);
+        var id = p.get("lesson");
+        if (id && metaIndex[id]) {
+          renderLesson(id, false);
+        }
+      });
+
+      // 初始渲染
+      renderLesson(currentLessonId, false);
+    })();
+  </script>
+</body>
+</html>
